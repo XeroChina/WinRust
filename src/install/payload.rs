@@ -59,7 +59,7 @@ fn portable_map() -> Result<Vec<(String, Mapped)>, String> {
     let Some(file) = map_file() else {
         return Err(tf!("нет payload-map.txt: portable-пакет повреждён", "no payload-map.txt: the portable pack is damaged", ar: "لا يوجد payload-map.txt: حزمة المحمول تالفة", ja: "payload-map.txt がない: portable パックが壊れています", pt: "não existe payload-map.txt: o pacote portátil está danificado", zh: "没有 payload-map.txt：便携包已损坏", es: "no existe payload-map.txt: el paquete portable está dañado", de: "payload-map.txt fehlt: das portable Paket ist beschädigt", fr: "aucun payload-map.txt : le pack portable est endommagé", tr: "payload-map.txt yok: taşınabilir paket bozuk", tw: "沒有 payload-map.txt：便攜包已損壞", uk: "payload-map.txt відсутній: portable-пакет пошкоджено"));
     };
-    let text = fs::read_to_string(&file).map_err(|e| tf!("нельзя прочитать {file}: {e}", "cannot read {file}: {e}", ar: "لا يمكن قراءة {file}: {e}", ja: "{file} が読めません: {e}", pt: "não se pode ler {file}: {e}", zh: "无法读取 {file}：{e}", es: "no se puede leer {file}: {e}", de: "{file} ist nicht lesbar: {e}", fr: "impossible de lire {file} : {e}", tr: "{file} okunamıyor: {e}", tw: "無法讀取 {file}：{e}", uk: "не відкрити {file}: {e}"))?;
+    let text = fs::read_to_string(&file).map_err(|e| tf!("нельзя прочитать {}: {e}", "cannot read {}: {e}", ar: "لا يمكن قراءة {}: {e}", ja: "{} が読めません: {e}", pt: "não se pode ler {}: {e}", zh: "无法读取 {}：{e}", es: "no se puede leer {}: {e}", de: "{} ist nicht lesbar: {e}", fr: "impossible de lire {} : {e}", tr: "{} okunamıyor: {e}", tw: "無法讀取 {}：{e}", uk: "не відкрити {}: {e}", file.display()))?;
     parse_map(&text)
 }
 
@@ -97,7 +97,7 @@ pub(crate) fn unpack_into(name: &str, dst: &Path) -> Result<(), String> {
     }
     if let Some(p) = disk_payload().map(|d| d.join(name)).filter(|p| p.is_file()) {
         log_dev_source(name, &p);
-        return fs::copy(&p, dst).map_err(|e| unpack_err(name, format!("{e} ({})", p.display())));
+        return fs::copy(&p, dst).map(|_| ()).map_err(|e| unpack_err(name, format!("{e} ({})", p.display())));
     }
     Err(tf!("нет {name} в сборке", "{name} is missing from the build", ar: "{name} مفقود من الإصدار", ja: "{name} がビルドに含まれていません", pt: "{name} não está na compilação", zh: "构建中缺少 {name}", es: "falta {name} en la compilación", de: "{name} fehlt im Build", fr: "{name} est absent de la compilation", tr: "Derlemede {name} eksik", tw: "組建中缺少 {name}", uk: "{name} відсутній у збірці"))
 }
