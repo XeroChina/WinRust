@@ -62,7 +62,9 @@ foreach ($entry in $layout.GetEnumerator()) {
 # so it must not decide on its own what gets installed as a SYSTEM task.
 $map = Join-Path $pack 'payload-map.txt'
 $mapLines = foreach ($entry in $layout.GetEnumerator() | Sort-Object Name) {
-    $sha = (Get-FileHash -LiteralPath (Join-Path $program $entry.Value $entry.Key) -Algorithm SHA256).Hash.ToLowerInvariant()
+    # two joins: Join-Path takes a third child only in PowerShell 6.1+, CI runs this under 5.1
+    $file = Join-Path (Join-Path $program $entry.Value) $entry.Key
+    $sha = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
     "{0} = {1} | {2}" -f $entry.Key, $entry.Value, $sha
 }
 # Written without a BOM: Windows PowerShell 5.1 (what CI runs) adds one with -Encoding utf8, and the first
