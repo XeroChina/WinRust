@@ -39,11 +39,9 @@ pub fn is_portable() -> bool {
 pub fn portable_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?;
-    for dir in [Some(exe_dir), exe_dir.parent().filter(|p| !p.as_os_str().is_empty())] {
-        if let Some(dir) = dir {
-            if MARKERS.iter().any(|m| dir.join(m).is_file()) {
-                return Some(dir.to_path_buf());
-            }
+    for dir in [Some(exe_dir), exe_dir.parent().filter(|p| !p.as_os_str().is_empty())].into_iter().flatten() {
+        if MARKERS.iter().any(|m| dir.join(m).is_file()) {
+            return Some(dir.to_path_buf());
         }
     }
     if let Some(dir) = std::env::var_os("WINRUST_PORTABLE_DIR") {
@@ -196,7 +194,7 @@ mod tests {
     #[test]
     fn non_portable_falls_back_to_system_paths() {
         // With no marker and no env var, the helpers return the original locations.
-        let _ = std::env::remove_var("WINRUST_PORTABLE_DIR");
+        let _ = unsafe { std::env::remove_var("WINRUST_PORTABLE_DIR") };
         let exe = std::env::current_exe().unwrap();
         let exe_dir = exe.parent().unwrap();
         for m in MARKERS {

@@ -1,4 +1,4 @@
-use crate::{launch, style};
+use crate::style;
 use std::{
     path::PathBuf,
     sync::atomic::{AtomicU8, AtomicU64, Ordering::Relaxed},
