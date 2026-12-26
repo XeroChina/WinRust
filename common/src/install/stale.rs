@@ -16,12 +16,12 @@ pub enum CompState {
 pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
     let pf = crate::portable::program_dir();
     match id {
-        "topbar" => vec![pf.join(r"topbar\topbar.exe"), pf.join(r"topbar\reshell.exe"), pf.join(r"topbar\oxid-settings.exe")],
+        "topbar" => vec![pf.join(r"topbar\topbar.exe"), pf.join(r"topbar\reshell.exe"), pf.join(r"topbar\oxid-settings.exe"), pf.join(r"topbar\rusty-lyrics.exe")],
         "rust-explorer" => vec![pf.join(r"rust-explorer\rs-shell.exe"), pf.join(r"rust-explorer\rust-explorer.exe")],
         "rust-explorer-app" => vec![pf.join(r"winrust-files\rs-files.exe")],
         "rust-search" => vec![pf.join(r"rs-search\rs-launcher.exe"), pf.join(r"rs-search\rs.exe")],
         "rtaskmgr-win32" => vec![pf.join(r"rtaskmgr\rtaskmgr-win32.exe")],
-        "rust-settings" => vec![pf.join(r"rust-settings\rust-settings.exe")],
+        "rust-settings" => vec![pf.join(r"rust-settings\rust-settings.exe"), pf.join(r"rust-settings\rs-wallpaper.exe")],
         "rust-shortcuts" => vec![pf.join(r"rust-shortcuts\rust-shortcuts.exe")],
         "photoview" => vec![pf.join(r"photoview\photoview.exe")],
         "wiztree" => vec![pf.join(r"winrust-disk\wiztree.exe")],
@@ -204,10 +204,10 @@ pub fn restart_stale_component(
         // Prefer starting rs-shell directly with the desktop user's normal token: `explorer.exe <shortcut>`
         // shows error -2147219195 when Explorer is replaced by WinRust.
         if !(sh.is_file() && crate::launch::executable_args(&sh, &["--overlay"])) {
-            let pd = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
+            let pd = crate::launch::program_data_dir();
             let lnk = PathBuf::from(pd).join(r"plugin-launcher\rs-overlay.lnk");
             if lnk.is_file() {
-                let _ = std::process::Command::new("explorer.exe").arg(&lnk).spawn();
+                let _ = std::process::Command::new(crate::launch::system_program("explorer.exe")).arg(&lnk).spawn();
             }
         }
     }
@@ -242,7 +242,7 @@ pub fn restart_stale_component(
         if still_procs.iter().any(|(pid, p, created)| *pid != my_pid && is_running_stale(p, &target, *created, mtime)) {
             return Err(tf!(
                 "{} всё ещё запущен в старой версии",
-                "{} is still running the old version",
+                "{} is still running the old version", ar: "{} لا يزال يعمل بالإصدار القديم",
                 ja: "{} は古いバージョンのまま実行中です",
                 pt: "{} ainda está executando a versão antiga",
                 zh: "{} 仍在运行旧版本",
@@ -278,5 +278,19 @@ pub fn restart_all_stale_components(
         }
     }
     if errs.is_empty() { Ok(restarted) } else { Err(errs.join("; ")) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_settings_component_tracks_wallpaper_player() {
+        let pf = crate::portable::program_dir();
+        assert_eq!(
+            component_exe_paths("rust-settings"),
+            vec![pf.join(r"rust-settings\rust-settings.exe"), pf.join(r"rust-settings\rs-wallpaper.exe")]
+        );
+    }
 }
 

@@ -10,6 +10,7 @@ const MAX: usize = 64;
 #[derive(Clone)]
 pub(super) enum UndoAction {
     Rename { from: PathBuf, to: PathBuf }, // undo: to -> from; redo: from -> to
+    Renames(Vec<(PathBuf, PathBuf)>), // (original, now): several renamed at once
     Recycle(Vec<recycle::Item>), // undo: put the $R files back; redo: delete the originals again
     Created { path: PathBuf, dir: bool, made: Made }, // undo: remove; redo: create the same kind again
     Move(Vec<(PathBuf, PathBuf)>), // (original, now): undo moves back; redo moves forward
@@ -165,13 +166,22 @@ pub(super) fn record_rename(from: &Path, new: Option<&str>) {
 
 /// `paths` moved / copied into `dir` by the shell; remembers the destinations when the result is unambiguous
 /// (local paths, no name clash: the shell asks about those, so the new name is not known here).
+pub(super) mod menu;
 mod ops;
 mod run;
 mod steps;
 pub(super) use ops::{delete_in_background, delete_to_bin, move_to, shell_paste, wait_for_deletes};
+pub(super) use steps::already_exists_text;
 pub(super) use run::{redo_last, undo_last, warn_busy};
 #[cfg(test)]
 use steps::remove_created;
+#[cfg(test)]
+pub(crate) fn move_back_for_test(pairs: &[(PathBuf, PathBuf)]) -> Result<(), String> {
+    let out = steps::move_back(std::ptr::null_mut(), pairs);
+    if let Some(err) = out.error { return Err(err); }
+    if out.remaining.is_some() { return Err("remaining".into()); }
+    Ok(())
+}
 
 #[cfg(test)]
 mod tests {
