@@ -3,6 +3,7 @@
 use crate::*;
 mod explorer;
 mod journal;
+mod payload;
 mod put;
 mod search;
 mod session;
@@ -12,7 +13,7 @@ mod tools;
 mod topbar;
 mod trial;
 mod wintools_links;
-pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*};
+pub(crate) use {explorer::*, journal::*, payload::*, put::*, search::*, session::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*};
 
 pub(crate) fn out(prog: &str, args: &[&str]) -> Result<String, String> {
     // reg.exe: HKCU means the signed-in user's, not the elevated account's (see session.rs)
@@ -108,26 +109,36 @@ pub(crate) fn disk_payload() -> Option<PathBuf> {
     d.ends_with(r"target\release").then(|| d.join(r"..\..\payload")).filter(|p| p.is_dir())
 }
 
-/// Unpacks the `need`ed bundled plugins, runs `f` on them, deletes them. The folder is under Program Files (admin-only writable),
-/// not %TEMP%: a user-level process must not be able to swap an exe that is about to be installed as a SYSTEM task.
-pub(crate) fn with_payload<T>(need: &[&str], f: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
-    let d = program_files().join(format!("plugin-launcher-tmp-{}", std::process::id()));
-    fs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
-    let disk = disk_payload();
-    let unpack = |n: &&str| -> Result<(), String> {
-        let bytes = PAYLOAD.iter().find(|(m, _)| m == n).ok_or(tf!("нет {n} в сборке", "{n} is missing from the build", ja: "{n} がビルドに含まれていません", pt: "{n} não está na compilação", zh: "构建中缺少 {n}", es: "falta {n} en la compilación", de: "{n} fehlt im Build", fr: "{n} est absent de la compilation", tr: "Derlemede {n} eksik", tw: "組建中缺少 {n}", uk: "{n} відсутній у збірці"))?.1;
-        match disk.as_ref().map(|p| p.join(n)).filter(|p| p.is_file()) {
-            Some(src) => {
-                log(&tf!("{n}: из {}", "{n}: from {}", ja: "{n}: {} から", pt: "{n}: de {}", zh: "{n}：来自 {}", es: "{n}: desde {}", de: "{n}: aus {}", fr: "{n} : depuis {}", tr: "{n}: buradan {}", tw: "{n}：來自 {}", uk: "{n}: з {}", src.display()));
-                fs::copy(src, d.join(n)).map(|_| ())
+/// The `need`ed payload exes, ready for an install: run `f` with them.
+///
+/// Embedded (and, from a cargo build, dev `payload\`) exes are unpacked into a folder under Program Files first:
+/// it is admin-only writable, so a user-level process cannot swap an exe that is about to be installed as a SYSTEM
+/// task. In a portable pack the files are the pack's own: `payload::packed_path` has checked each one against the
+/// pack's `payload-map.txt` and they already sit where the install puts them, so no temporary folder and no copying.
+pub(crate) fn with_payload<T>(need: &[&str], f: impl FnOnce(&payload::Payload) -> Result<T, String>) -> Result<T, String> {
+    if !winrust_common::portable::is_portable() {
+        let d = program_files().join(format!("plugin-launcher-tmp-{}", std::process::id()));
+        fs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
+        let mut files = Vec::with_capacity(need.len());
+        let mut r = Ok(());
+        for n in need {
+            match payload::unpack_into(n, &d.join(n)) {
+                Ok(()) => files.push(((*n).to_string(), d.join(n))),
+                Err(e) => {
+                    r = Err(e);
+                    break;
+                }
             }
-            None => fs::write(d.join(n), bytes),
         }
-        .map_err(|e| tf!("распаковка {n}: {e}", "unpacking {n}: {e}", ja: "{n} を展開中: {e}", pt: "descompactando {n}: {e}", zh: "正在解压 {n}：{e}", es: "desempaquetando {n}: {e}", de: "{n} wird entpackt: {e}", fr: "décompression de {n} : {e}", tr: "çıkarılıyor {n}: {e}", tw: "正在解壓縮 {n}：{e}", uk: "розпакування {n}: {e}"))
-    };
-    let r = need.iter().try_for_each(unpack).and_then(|_| f(&d));
-    let _ = fs::remove_dir_all(&d);
-    r
+        let out = r.and_then(|_| f(&payload::Payload::new(files)));
+        let _ = fs::remove_dir_all(&d);
+        return out;
+    }
+    let mut files = Vec::with_capacity(need.len());
+    for n in need {
+        files.push(((*n).to_string(), payload::packed_path(n)?));
+    }
+    f(&payload::Payload::new(files))
 }
 
 pub(crate) fn program_files() -> PathBuf {

@@ -9,6 +9,7 @@ WinRust\
 ├─ WinRust.exe        便携启动器（双击启动，无窗口，启动完即退出）
 ├─ setup.exe          系统级设置工具（首次安装、IFEO、计划任务等，需管理员）
 ├─ portable           便携模式标志文件（存在即激活便携路径）
+├─ payload-map.txt    Program\ 下每个 exe 的路径与 SHA256（setup.exe 安装前逐个校验）
 ├─ Program\           全部 17 个运行程序（与安装器在 Program Files 下的布局一致）
 │   ├─ topbar\          topbar.exe, reshell.exe, oxid-settings.exe
 │   ├─ rust-explorer\   rust-explorer.exe, rs-shell.exe
@@ -16,7 +17,6 @@ WinRust\
 │   ├─ rtaskmgr\        rtaskmgr-win32.exe, rs-du.exe
 │   ├─ rust-settings\   rust-settings.exe, rs-wallpaper.exe
 │   ├─ rust-shortcuts\  rust-shortcuts.exe
-│   ├─ rust-explorer\   rust-explorer.exe
 │   ├─ winrust-disk\    wiztree.exe
 │   ├─ photoview\       photoview.exe
 │   ├─ wintools\        wintools.exe
@@ -42,7 +42,7 @@ WinRust\
    - `WinRust.exe taskmgr` — 启动任务管理器
    - `WinRust.exe search` — 启动搜索
    - `WinRust.exe setup` — 启动系统级设置工具
-3. **首次使用**：运行 `setup.exe`（需管理员）完成系统集成——创建计划任务、IFEO、快捷方式等，全部指向当前 `Program\` 目录。日志与回滚记录写入 `Data\setup\`。
+3. **首次使用**：运行 `setup.exe`（需管理员）完成系统集成——创建计划任务、IFEO、快捷方式等，全部指向当前 `Program\` 目录。日志与回滚记录写入 `Data\setup\`。安装前它会按 `payload-map.txt` 校验 `Program\` 下的每个 exe，被改动或缺失的文件会让本次安装失败并回滚。
 4. **升级**：整体替换 `Program\` 下的 exe，保留 `Data\` 即可。
 
 ## 兼容模式

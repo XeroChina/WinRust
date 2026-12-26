@@ -10,6 +10,7 @@
 //!   portable            marker file (or portable.txt): activates portable mode
 //!   WinRust.exe         launcher (built from plugins/portable-launcher)
 //!   setup.exe           system integration, runs the installers
+//!   payload-map.txt     each exe's subfolder under Program\ and its SHA256 (setup.exe checks it)
 //!   Program\            all WinRust exes, same subfolders as Program Files
 //!   Data\               all user data, created on first use
 //!     config\           was %ProgramData%\WinRust\*

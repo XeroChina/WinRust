@@ -73,17 +73,20 @@ fn default_shell() -> bool {
     ok
 }
 
+/// One command line of `launcher.txt`: `None` for a blank line or a `#` comment. A BOM an editor or an old
+/// PowerShell write put on the first line is dropped: otherwise it would hide the command's name.
+fn command_line(raw: &str) -> Option<&str> {
+    let line = raw.trim_start_matches('\u{feff}').trim();
+    (!line.is_empty() && !line.starts_with('#')).then_some(line)
+}
+
 /// Runs every non-empty, non-comment line of `launcher.txt`.
 fn run_launcher_file() -> bool {
     let Ok(text) = std::fs::read_to_string(launcher_file()) else {
         return default_shell();
     };
     let mut started = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
+    for line in text.lines().filter_map(command_line) {
         // a command line: the program is the first token, the rest its arguments
         let (prog, args) = split_cmdline(line);
         let rel = program_rel(&prog);
@@ -247,5 +250,15 @@ mod tests {
         let (prog, args) = split_cmdline("");
         assert!(prog.is_empty());
         assert!(args.is_empty());
+    }
+
+    #[test]
+    fn command_line_skips_blank_lines_comments_and_a_bom() {
+        assert_eq!(command_line("rs-shell --overlay"), Some("rs-shell --overlay"));
+        assert_eq!(command_line("   "), None);
+        assert_eq!(command_line("# a comment"), None);
+        // the BOM an editor or an old PowerShell write puts on the first line
+        assert_eq!(command_line("\u{feff}rs-shell --overlay"), Some("rs-shell --overlay"));
+        assert_eq!(command_line("\u{feff}# comment after a BOM"), None);
     }
 }

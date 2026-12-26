@@ -121,10 +121,10 @@ pub(crate) fn rx_install() -> Result<(), String> {
     let sid = sid.as_str();
     ensure_user_hive_loaded(sid)?;
     let mut stopped = false;
-    let r = with_payload(&["rust-explorer.exe", "rs-shell.exe"], |d| {
+    let r = with_payload(&["rust-explorer.exe", "rs-shell.exe"], |p| {
         // an antivirus may delete a freshly unpacked exe: find out before the running copies are stopped
         for n in ["rust-explorer.exe", "rs-shell.exe"] {
-            staged(&d.join(n))?;
+            staged(&p.get(n))?;
         }
         for n in ["rs-shell.exe", "rust-explorer.exe"] {
             let _ = run("taskkill", &["/f", "/im", n]); // an update: a running exe cannot be overwritten
@@ -136,8 +136,8 @@ pub(crate) fn rx_install() -> Result<(), String> {
             trim_write(RX_SETUP_PENDING, 1)?;
         }
         let (fm, sh) = (rx_dir().join("rust-explorer.exe"), rx_dir().join("rs-shell.exe"));
-        put(&d.join("rust-explorer.exe"), &fm)?;
-        put(&d.join("rs-shell.exe"), &sh)?;
+        put(&p.get("rust-explorer.exe"), &fm)?;
+        put(&p.get("rs-shell.exe"), &sh)?;
         // folders and drives opened by other programs, the desktop, Win+R: rust-explorer. DelegateExecute is emptied on purpose:
         // while it is set, Windows ignores the command and uses Explorer's built-in handler.
         // Another file manager's verbs (Directory Opus, Total Commander) are exported first, once, and imported back on uninstall.

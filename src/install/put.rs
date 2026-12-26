@@ -12,8 +12,13 @@ pub(crate) fn staged(src: &Path) -> Result<(), String> {
 }
 
 /// Copies over an exe that was just killed: taskkill returns before Windows (or an antivirus scan) releases the file, so retry ~6 s.
+/// In a portable pack the source is already the destination: the pack's exe sits where the install puts it, so there is
+/// nothing to copy.
 pub(crate) fn put(src: &Path, dst: &Path) -> Result<(), String> {
     staged(src)?;
+    if same_file(src, dst) {
+        return Ok(());
+    }
     let mut r = fs::copy(src, dst).map(|_| ());
     for _ in 0..30 {
         if !matches!(&r, Err(e) if e.raw_os_error() == Some(32) || e.raw_os_error() == Some(5)) {
@@ -24,6 +29,12 @@ pub(crate) fn put(src: &Path, dst: &Path) -> Result<(), String> {
     }
     // the source can also go while the copy is retried
     r.map_err(|e| staged(src).err().unwrap_or_else(|| format!("{}: {e}", dst.display())))
+}
+
+/// True when both paths are the same file. A junction or a symlink in the pack resolves to the same real file, so the
+/// comparison has to be on the canonical path, not on the text.
+fn same_file(a: &Path, b: &Path) -> bool {
+    matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
 }
 
 #[cfg(test)]
@@ -59,6 +70,22 @@ mod tests {
         assert!(!e.contains(&dst.display().to_string()), "{e}");
         assert!(e.contains("антивирус"), "tests run in Russian: {e}");
         assert_eq!(fs::read(&dst).unwrap(), b"old", "the installed copy is left alone");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_source_that_is_the_destination_is_not_copied() {
+        let d = dir("same");
+        let f = d.join("topbar.exe");
+        fs::write(&f, b"pack").unwrap();
+        // the portable case: the exe is already in place, so put must leave it alone and succeed
+        put(&f, &f).unwrap();
+        assert_eq!(fs::read(&f).unwrap(), b"pack");
+        // a different file is a real copy, and a path that is not there is not "the same file"
+        let other = d.join("other.exe");
+        assert!(!same_file(&f, &other));
+        assert!(!same_file(&f, &d.join("absent.exe")));
+        assert!(same_file(&f, &d.join("topbar.exe").canonicalize().unwrap()));
         let _ = fs::remove_dir_all(&d);
     }
 

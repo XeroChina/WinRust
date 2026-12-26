@@ -52,11 +52,11 @@ pub(crate) fn files_dir() -> PathBuf {
 pub(crate) const FILES_EXE: &str = "rs-files.exe";
 
 pub(crate) fn files_install() -> Result<(), String> {
-    with_payload(&["rust-explorer.exe"], |d| {
+    with_payload(&["rust-explorer.exe"], |p| {
         let dst = files_dir().join(FILES_EXE);
         i18n::proc::kill_exe(&dst);
         fs::create_dir_all(files_dir()).map_err(|e| e.to_string())?;
-        put(&d.join("rust-explorer.exe"), &dst)?;
+        put(&p.get("rust-explorer.exe"), &dst)?;
         soft("WinRust Explorer", shortcut(&start_lnk("WinRust Explorer"), &dst, ""));
         Ok(())
     })

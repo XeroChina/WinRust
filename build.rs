@@ -4,8 +4,14 @@ fn main() {
     println!("cargo:rerun-if-changed=app.rc");
     println!("cargo:rerun-if-changed=app.ico");
     println!("cargo:rerun-if-changed=app.manifest");
-    println!("cargo:rerun-if-changed=payload.txt");
     embed_resource::compile("app.rc", embed_resource::NONE).manifest_required().unwrap();
+
+    // Without the `embedded-payload` feature the installer carries no exe: that build is the portable pack's
+    // setup.exe, which takes the files from the pack's Program\ (src\install\payload.rs).
+    if env::var("CARGO_FEATURE_EMBEDDED_PAYLOAD").is_err() {
+        fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("payload.rs"), "pub(crate) const PAYLOAD: [(&str, &[u8]); 0] = [];\n").unwrap();
+        return;
+    }
 
     // payload.txt -> `const PAYLOAD: [(&str, &[u8]); N]` with every listed exe from payload\ embedded.
     let root = env::var("CARGO_MANIFEST_DIR").unwrap();

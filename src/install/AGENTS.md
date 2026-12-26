@@ -7,10 +7,11 @@ What each plugin changes in Windows and how that is undone. Used by the window a
 
 | File | What |
 |---|---|
-| `mod.rs` | helpers (`out`, `run`, `soft`, `log`, `reg_dword`, `reg_str`), the embedded payload (`with_payload`), `install_plugin`, `uninstall_plugin`, `rollback` |
+| `mod.rs` | helpers (`out`, `run`, `soft`, `log`, `reg_dword`, `reg_str`), the payload unpack (`with_payload`), `install_plugin`, `uninstall_plugin`, `rollback` |
+| `payload.rs` | where an exe comes from: embedded, the dev `payload\`, or a portable pack's `payload-map.txt` (with its SHA256 check) |
 | `journal.rs` | `Journal`: writes the old value down before every change (`set_reg`, services, files); uninstall replays it |
 | `session.rs` | whose HKCU to write when UAC was answered by another administrator |
-| `put.rs` | copies an unpacked exe into place (test target) |
+| `put.rs` | copies an unpacked exe into place; in a portable pack the source is already the destination, so it copies nothing (test target) |
 | `search.rs` | rust-search: service task, Alt+Space launcher, disables Windows Search unless its switch (`KeepWindowsSearch`) keeps it |
 | `taskmgr.rs` | rtaskmgr-win32: IFEO Debugger for `taskmgr.exe`, rs-du next to it |
 | `topbar.rs` | topbar, reshell hotkeys, PowerShell profile block (`profile.ps1`) |
@@ -24,7 +25,10 @@ What each plugin changes in Windows and how that is undone. Used by the window a
 - An install that fails on a first install is rolled back by `install_plugin`; on an update it must leave the working copy alone.
 - Non-fatal problems go to `soft(what, result)`: they become a warning count and a line in `install.log`.
 - The installer is elevated. Anything a user could write (temp folders, a user-owned journal) must not decide what runs as SYSTEM:
-  the payload is unpacked under Program Files and the journal lives there too.
+  the payload is unpacked under Program Files and the journal lives there too. The one exception is a portable pack's
+  `Program\`, whose files are read for the portable `setup.exe` (built without the embedded payload) — and only after they
+  match the SHA256 in the pack's `payload-map.txt` (`payload.rs`). Those files already sit where the install puts them,
+  so in a pack `with_payload` opens no temporary folder and `put` copies nothing.
 - Reverse install order matters in `rollback`: rust-explorer (which switched Explorer off) goes before topbar.
 - Pure logic that can be tested goes in its own file with a `[[test]]` entry in the root `Cargo.toml` (only `std` and `t!`/`tf!` inside).
 - A new plugin: file here, `mod`/`pub(crate) use` lines in `mod.rs`, entry in `PLUGINS` (`src/main.rs`), `targets()` and (if `bulk: true`) `plugin_files()` in `src/update/release_targets.rs`.

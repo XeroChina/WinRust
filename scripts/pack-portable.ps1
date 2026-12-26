@@ -1,6 +1,7 @@
 # Packs the built exes into the portable layout and zips it.
 #   powershell -ExecutionPolicy Bypass -File scripts\pack-portable.ps1
-# Run after scripts\build-all.ps1. Produces dist\WinRust-Portable-x64.zip.
+# Run after scripts\build-all.ps1: it copies the payload into Program\, builds the slim installer
+# (no embedded payload) as setup.exe and writes payload-map.txt. Produces dist\WinRust-Portable-x64.zip.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $target = Join-Path $root 'target\release'
@@ -54,6 +55,18 @@ foreach ($entry in $layout.GetEnumerator()) {
     Copy-Item -LiteralPath $src -Destination (Join-Path $dstDir $name) -Force
 }
 
+# payload-map.txt: for every payload exe, the subfolder it sits in under Program\ and the SHA256 it must have.
+# The portable setup.exe reads this and refuses to install a file that does not match: Program\ is user-writable,
+# so it must not decide on its own what gets installed as a SYSTEM task.
+$map = Join-Path $pack 'payload-map.txt'
+$mapLines = foreach ($entry in $layout.GetEnumerator() | Sort-Object Name) {
+    $sha = (Get-FileHash -LiteralPath (Join-Path $program $entry.Value $entry.Key) -Algorithm SHA256).Hash.ToLowerInvariant()
+    "{0} = {1} | {2}" -f $entry.Key, $entry.Value, $sha
+}
+# Written without a BOM: Windows PowerShell 5.1 (what CI runs) adds one with -Encoding utf8, and the first
+# entry would then fail the check the installer runs on it.
+[System.IO.File]::WriteAllLines($map, $mapLines, (New-Object System.Text.UTF8Encoding($false)))
+
 # The launcher: built from plugins/portable-launcher
 $launcher = Join-Path $target 'WinRust.exe'
 if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
@@ -61,17 +74,28 @@ if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
 }
 Copy-Item -LiteralPath $launcher -Destination (Join-Path $pack 'WinRust.exe') -Force
 
-# The installer as setup.exe (system integration tool)
-$setup = Join-Path $target 'plugin-launcher.exe'
-if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
-    throw "Installer not found: $setup (run scripts\build-all.ps1 first)"
+# The installer as setup.exe (system integration tool): built without the embedded payload, so it reads the exes
+# from Program\ above instead of carrying a second copy of them. A separate target dir keeps it from overwriting
+# the system installer at target\release\plugin-launcher.exe, which CI uploads as its own artifact.
+$slimTarget = Join-Path $root 'target\slim'
+Push-Location $root
+try {
+    cargo build --release --locked --no-default-features -p plugin-launcher --target-dir $slimTarget | Out-Null
+    if ($LASTEXITCODE) { throw 'cargo build failed: the portable setup.exe (slim installer)' }
+} finally {
+    Pop-Location
 }
-Copy-Item -LiteralPath $setup -Destination (Join-Path $pack 'setup.exe') -Force
+$slim = Join-Path $slimTarget 'release\plugin-launcher.exe'
+if (-not (Test-Path -LiteralPath $slim -PathType Leaf)) {
+    throw "Slim installer not found: $slim"
+}
+Copy-Item -LiteralPath $slim -Destination (Join-Path $pack 'setup.exe') -Force
 
 # Portable marker: activates portable mode
 Set-Content -LiteralPath (Join-Path $pack 'portable') -Value '1' -Encoding ascii
 
-# Default launcher config: start the overlay shell
+# Default launcher config: start the overlay shell. Written without a BOM: Windows PowerShell 5.1 (what CI runs)
+# adds one with -Encoding utf8, and a leading BOM would hide the first line's command name from the launcher.
 $launcherCfg = @'
 # WinRust portable launcher config
 # One command per line. Blank lines and # comments are skipped.
@@ -82,7 +106,7 @@ $launcherCfg = @'
 rs-shell --overlay
 reshell
 '@
-Set-Content -LiteralPath (Join-Path $data 'config\launcher.txt') -Value $launcherCfg -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $data 'config\launcher.txt'), "$launcherCfg`n", (New-Object System.Text.UTF8Encoding($false)))
 
 # NativeDesktop is a registry value (HKCU\Software\rs-shell\NativeDesktop) written by setup.exe.
 

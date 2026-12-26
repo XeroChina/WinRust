@@ -19,9 +19,20 @@ the installer embeds them (`build.rs`) and does not compile with an empty payloa
 | Everything (plugins, then `payload\`, then the installer) | `powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1` |
 | Only the plugins | `scripts\build-plugins.ps1` |
 | Only the installer (needs a filled `payload\`) | `cargo build --release -p plugin-launcher` |
+| Only the portable setup.exe (no `payload\` needed) | `cargo build --release --no-default-features -p plugin-launcher --target-dir target\slim` |
 
 Every workspace exe lands in `target\release`. Close a running `plugin-launcher.exe` before rebuilding. The embedded exe list is
 `payload.txt`.
+
+The installer has one feature, `embedded-payload` (on by default): with it off the build carries no exe at all and is the
+portable pack's `setup.exe`, which takes the files from the pack's `Program\` and checks them against `payload-map.txt`
+(`scripts\pack-portable.ps1` writes both). It must go to its own target directory, or it overwrites the system installer,
+which CI uploads as its own artifact. Check both builds, since the slim path is only compiled with the feature off:
+
+```powershell
+cargo clippy -p plugin-launcher --no-default-features -- -D warnings
+cargo test -p plugin-launcher --no-default-features
+```
 
 ## Tests
 

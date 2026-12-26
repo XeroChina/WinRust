@@ -105,11 +105,11 @@ pub(crate) fn install() -> Result<(), String> {
     if keep {
         give_back_windows_search(&j)?; // an update; before the launcher starts, which ends SearchHost while the block is there
     }
-    with_payload(&["rs.exe", "rs-launcher.exe"], |src| {
-        run(src.join("rs.exe").to_str().unwrap(), &["--install"])?; // copies itself to Program Files, registers boot tasks
+    with_payload(&["rs.exe", "rs-launcher.exe"], |p| {
+        run(p.get("rs.exe").to_str().unwrap(), &["--install"])?; // copies itself to Program Files, registers boot tasks
         let dst = prog_dir().join("rs-launcher.exe"); // must live somewhere stable: --autostart registers its own path
         let _ = run("taskkill", &["/f", "/im", "rs-launcher.exe"]);
-        put(&src.join("rs-launcher.exe"), &dst)?;
+        put(&p.get("rs-launcher.exe"), &dst)?;
         if logon_task("rs-launcher", &dst) {
             let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "rs-launcher", "/f"]);
         } else {
@@ -133,7 +133,7 @@ pub(crate) fn uninstall() -> Result<(), String> {
     let _ = crate::task::delete("rs-launcher");
     start_wsearch();
     // run the unpacked copy: an exe cannot delete itself, so the installed one would leave its folder behind
-    let files = with_payload(&["rs.exe"], |src| run(src.join("rs.exe").to_str().unwrap(), &["--uninstall"]));
+    let files = with_payload(&["rs.exe"], |p| run(p.get("rs.exe").to_str().unwrap(), &["--uninstall"]));
     let _ = fs::remove_dir_all(prog_dir());
     // what the text search remembered about the user's files (the registry backups next to it stay)
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
