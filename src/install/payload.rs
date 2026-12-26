@@ -103,17 +103,18 @@ mod tests {
 
     #[test]
     fn parses_names_subfolders_and_hashes() {
-        let map = parse_map("rs.exe = rs-search | 9f2c\n\n# comment\nTask manager.exe = rtaskmgr | 77a1b99a2007d7a439a254be0dfdb53c\n").unwrap();
+        // the shas are 64 hex digits, as the parser demands
+        let map = parse_map("rs.exe = rs-search | 77a1b99a2007d7a439a254be0dfdb53c77a1b99a2007d7a439a254be0dfdb53c\n\n# comment\nTask manager.exe = rtaskmgr | 88a1b99a2007d7a439a254be0dfdb53c88a1b99a2007d7a439a254be0dfdb53c\n").unwrap();
         assert_eq!(map.len(), 2);
         assert_eq!(map[0].0, "rs.exe");
         assert_eq!(map[0].1.sub, "rs-search");
         assert_eq!(map[1].0, "Task manager.exe");
-        assert_eq!(map[1].1.sha, "77a1b99a2007d7a439a254be0dfdb53c");
+        assert_eq!(map[1].1.sha, "88a1b99a2007d7a439a254be0dfdb53c88a1b99a2007d7a439a254be0dfdb53c");
     }
 
     #[test]
     fn a_subfolder_with_a_space_survives_the_separator() {
-        let map = parse_map(r"a.exe = my dir | 77a1b99a2007d7a439a254be0dfdb53c").unwrap();
+        let map = parse_map(r"a.exe = my dir | 77a1b99a2007d7a439a254be0dfdb53c77a1b99a2007d7a439a254be0dfdb53c").unwrap();
         assert_eq!(map[0].1.sub, "my dir");
     }
 
@@ -138,13 +139,19 @@ mod tests {
     }
 
     /// A fake pack root with a map and one exe in `Program\`, for the `packed_path` chain.
+    ///
+    /// `WINRUST_PORTABLE_DIR` is a process-wide setting, so the tests that set it run one at a time.
+    static PACK_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     struct Pack {
         dir: PathBuf,
         keep_env: Option<std::ffi::OsString>,
+        _lock: std::sync::MutexGuard<'static, ()>,
     }
 
     impl Pack {
         fn new(name: &str, map: &str, bytes: &[u8]) -> Self {
+            let _lock = PACK_LOCK.lock().unwrap_or_else(|e| e.into_inner());
             let dir = std::env::temp_dir().join(format!("winrust-payload-{name}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(dir.join(r"Program\rs-search")).unwrap();
@@ -153,7 +160,7 @@ mod tests {
             fs::write(dir.join(r"Program\rs-search\rs.exe"), bytes).unwrap();
             let keep_env = std::env::var_os("WINRUST_PORTABLE_DIR");
             unsafe { std::env::set_var("WINRUST_PORTABLE_DIR", &dir) };
-            Self { dir, keep_env }
+            Self { dir, keep_env, _lock }
         }
     }
 
@@ -185,12 +192,17 @@ mod tests {
 
     #[test]
     fn a_damaged_or_absent_map_is_reported() {
-        let _p = Pack::new("nomap", "# nothing in the map\n", b"");
-        let e = packed_path("rs.exe").unwrap_err();
-        assert!(e.contains("rs.exe"), "{e}");
-        let _p = Pack::new("badmap", "rs.exe = rs-search | 9f2c\n", b"");
-        let e = packed_path("rs.exe").unwrap_err();
-        assert!(e.contains("payload-map.txt"), "{e}");
+        // one Pack at a time: a second while the first holds the lock would deadlock
+        {
+            let _p = Pack::new("nomap", "# nothing in the map\n", b"");
+            let e = packed_path("rs.exe").unwrap_err();
+            assert!(e.contains("rs.exe"), "{e}");
+        }
+        {
+            let _p = Pack::new("badmap", "rs.exe = rs-search | zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\n", b"");
+            let e = packed_path("rs.exe").unwrap_err();
+            assert!(e.contains("payload-map.txt"), "{e}");
+        }
     }
 
     #[test]
