@@ -107,11 +107,9 @@ pub(super) unsafe fn start_menu(cx: i32) {
     fly::menu_keys(letters);
 }
 
-pub(crate) fn winrust_settings() -> Option<PathBuf> {
-    std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join(r"rust-settings\rust-settings.exe")).filter(|p| p.is_file())
-}
 /// Redirects "Bar settings" to WinRust Settings' Topbar page when installed; falls back to the built-in window.
 pub(crate) unsafe fn open_bar_settings() {
+    // winrust_settings() lives in bar_state.rs (portable-aware); calling it here would be ambiguous.
     if !winrust_settings().is_some_and(|exe| winrust_common::launch::executable_args(&exe, &["topbar"])) {
         bar_settings();
     }

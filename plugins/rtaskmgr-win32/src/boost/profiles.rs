@@ -1,6 +1,6 @@
 use crate::sys;
 use std::{fs, path::{Path, PathBuf}, ptr::null_mut, sync::Mutex};
-use super::{Id, program_data};
+use super::Id;
 
 static PROFILE_LOCK: Mutex<()> = Mutex::new(());
 
