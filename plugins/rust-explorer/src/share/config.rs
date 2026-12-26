@@ -26,7 +26,7 @@ pub struct ShareConfig {
 
 
 pub fn config_path() -> Option<PathBuf> {
-    env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\share.txt"))
+    Some(winrust_common::portable::user_file(r"WinRust\share.txt"))
 }
 
 pub fn parse_config(text: &str) -> ShareConfig {

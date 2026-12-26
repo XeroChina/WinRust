@@ -74,8 +74,7 @@ fn apply(old: Snapshot, new: Snapshot, mut set: impl FnMut(usize, u8) -> io::Res
 }
 
 fn folder() -> io::Result<PathBuf> {
-    let root = std::env::var_os("APPDATA").ok_or(io::ErrorKind::NotFound)?;
-    Ok(PathBuf::from(root).join("WinRust").join("Bar backups"))
+    Ok(winrust_common::portable::user_file("WinRust").join("Bar backups"))
 }
 
 fn restore(path: &Path, scope: usize) -> io::Result<PathBuf> {

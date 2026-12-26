@@ -59,7 +59,7 @@ pub fn parse_excludes(text: &str) -> Vec<Exclude> {
 }
 
 pub fn exclude_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\search-exclude.txt"))
+    Some(crate::portable::user_file("search-exclude.txt"))
 }
 
 /// The user's exclusions, read on every search: a few lines, and an edit applies at once.
@@ -105,9 +105,9 @@ pub fn request(q: &str, rules: &[&Exclude]) -> String {
     out
 }
 
-/// Results the user pinned from the search card's right-click menu: %APPDATA%\WinRust\search-pins.txt, one path per line.
+/// Results the user pinned from the search card's right-click menu: search-pins.txt, one path per line.
 pub fn pins_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\search-pins.txt"))
+    Some(crate::portable::user_file("search-pins.txt"))
 }
 
 pub fn pins() -> Vec<String> {

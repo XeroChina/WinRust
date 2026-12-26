@@ -225,11 +225,11 @@ fn on_primary(h: HWND) -> bool {
     }
 }
 
-/// `%APPDATA%\winrust-desktop-primary.txt`: when it exists, the Show desktop shortcut (Win+D or its remap) shows the
+/// `winrust-desktop-primary.txt`: when it exists, the Show desktop shortcut (Win+D or its remap) shows the
 /// primary monitor's desktop only (the bar's choice). The menu, the bar's corner and the touchpad always use every
 /// monitor.
 fn primary_marker() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("winrust-desktop-primary.txt"))
+    Some(crate::portable::user_flat_file("desktop-primary"))
 }
 
 /// True when the Show desktop shortcut works on the primary monitor only.

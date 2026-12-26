@@ -234,7 +234,7 @@ pub fn clean(recs: &HashMap<u32, Rec>, tot: &HashMap<u32, u64>, drive: char, app
     if !sel.contains(&true) { if ask { line(t!("Ничего не удалено. Нажмите Enter, чтобы закрыть.", "Nothing was deleted. Press Enter to close.", ja: "何も削除されませんでした。Enter キーを押すと閉じます。", pt: "Nada foi excluído. Pressione Enter para fechar.", zh: "未删除任何内容。按 Enter 关闭。", es: "No se eliminó nada. Pulsa Enter para cerrar.", de: "Es wurde nichts gelöscht. Drücken Sie Enter zum Schließen.", fr: "Aucun élément n’a été supprimé. Appuyez sur Entrée pour fermer.", tr: "Hiçbir şey silinmedi. Kapatmak için Enter'a bas.", tw: "未刪除任何項目。按 Enter 鍵關閉。", uk: "Нічого не видалено. Натисніть Enter, щоб закрити.")); } return; }
 
     purge(drive, false);
-    let log = env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("rs-du")).unwrap_or_default();
+    let log = winrust_common::portable::local_dir_path("rs-du");
     let _ = fs::create_dir_all(&log);
     if !linked(&log) && let Ok(mut f) = fs::File::create(log.join("clean-log.txt")) {
         for (i, _) in items.iter().zip(&sel).filter(|(_, s)| **s) { for p in &i.paths { let _ = writeln!(f, "{}\t{}", i.bytes, p.display()); } }

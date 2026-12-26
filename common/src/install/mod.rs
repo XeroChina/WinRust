@@ -22,8 +22,12 @@ pub use updates::{
 /// The "Installed apps" entry in HKLM: WinRust can be removed from Windows Settings even when the downloaded exe is gone (#178).
 pub const ARP_KEY: &str = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinRust";
 
-/// `%ProgramFiles%\WinRust`, where the installed `WinRust.exe` and its update markers live.
+/// `<root>\WinRust` in portable mode, `%ProgramFiles%\WinRust` otherwise: where the
+/// installed `WinRust.exe` and its update markers live.
 pub fn home() -> PathBuf {
+    if let Some(root) = crate::portable::portable_root() {
+        return root;
+    }
     PathBuf::from(crate::launch::program_files_dir()).join("WinRust")
 }
 
@@ -37,11 +41,10 @@ pub fn updater_exe() -> PathBuf {
     home().join("WinRust Updater.exe")
 }
 
-/// `%ProgramFiles%\rust-settings\rust-settings.exe`.
+/// `<root>\Program\rust-settings\rust-settings.exe` in portable mode,
+/// `%ProgramFiles%\rust-settings\rust-settings.exe` otherwise.
 pub fn settings_exe() -> PathBuf {
-    PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()))
-        .join("rust-settings")
-        .join("rust-settings.exe")
+    crate::portable::program_dir().join("rust-settings").join("rust-settings.exe")
 }
 
 /// True when WinRust Settings is installed (in which case Settings handles updates and standalone Updater is removed).
@@ -93,11 +96,19 @@ pub fn notify_only_enabled() -> bool {
     crate::reg::get_dword(ARP_KEY, "AutoUpdateNotifyOnly") == Some(1)
 }
 
-/// `%ProgramData%\WinRust\update-state.txt` (world-readable status written by `WinRust.exe autoupdate`).
+/// `update-state.txt` (world-readable status written by `WinRust.exe autoupdate`):
+/// `<root>\Data\config\update-state.txt` in portable mode, `%ProgramData%\WinRust\update-state.txt` otherwise.
 pub fn update_state_file() -> PathBuf {
-    PathBuf::from(std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into()))
-        .join("WinRust")
-        .join("update-state.txt")
+    crate::portable::config_file("update-state.txt")
+}
+
+/// `install.log`: the installer's log. `<root>\Data\setup\install.log` in portable mode,
+/// `%ProgramData%\plugin-launcher\install.log` otherwise.
+pub fn install_log_file() -> PathBuf {
+    if let Some(dir) = crate::portable::setup_dir() {
+        return dir.join("install.log");
+    }
+    PathBuf::from(crate::launch::program_data_dir()).join("plugin-launcher").join("install.log")
 }
 
 /// Last recorded updater check state: `(last_check_unix_secs, latest_version_or_empty, last_result_note)`.
@@ -175,10 +186,10 @@ pub fn installed_components_in(pf: &Path) -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
-/// Returns `(id, label)` for every WinRust component currently installed under `%ProgramFiles%`.
+/// Returns `(id, label)` for every WinRust component currently installed under the program directory
+/// (`<root>\Program` in portable mode, `%ProgramFiles%` otherwise).
 pub fn installed_components() -> Vec<(&'static str, &'static str)> {
-    let pf = PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()));
-    installed_components_in(&pf)
+    installed_components_in(&crate::portable::program_dir())
 }
 
 /// `Some(enabled)` when `WinRust.exe` is installed under `%ProgramFiles%\WinRust`, or `None` when not installed.

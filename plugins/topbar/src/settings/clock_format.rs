@@ -18,7 +18,7 @@ thread_local! {
 }
 
 fn path() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join(FILE))
+    Some(winrust_common::portable::user_file(FILE))
 }
 
 fn load() -> Format {

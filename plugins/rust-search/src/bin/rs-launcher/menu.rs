@@ -19,7 +19,7 @@ pub(crate) fn menu_labels() -> [&'static str; 9] {
 
 /// topbar's Start list: one path per line (the same file topbar reads when its Start panel opens).
 pub(crate) fn start_file() -> std::path::PathBuf {
-    std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("topbar-start.txt")
+    winrust_common::portable::user_file("topbar-start.txt")
 }
 
 pub(crate) fn start_pins() -> Vec<String> {

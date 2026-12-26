@@ -19,10 +19,7 @@ pub fn install_dir(project: &str) -> Option<std::path::PathBuf> {
     if !safe_project_name(project) {
         return None;
     }
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("."));
-    Some(base.join("WinRust").join("store").join(project.trim()))
+    Some(crate::portable::local_file("WinRust", "").join("store").join(project.trim()))
 }
 
 /// True if a project is installed per user.

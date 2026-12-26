@@ -76,7 +76,7 @@ pub(super) unsafe fn spinner(dc: HDC, b: RECT, color: u32, angle: f32) {
 
 pub(super) fn order_file() -> std::path::PathBuf {
     // the glass style's panel has places of two kinds, so its order is its own
-    std::path::PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(if crate::mac() { r"WinRust\tiles-oxid.txt" } else { r"WinRust\tiles.txt" })
+    winrust_common::portable::user_file(if crate::mac() { r"WinRust\tiles-oxid.txt" } else { r"WinRust\tiles.txt" })
 }
 
 // ---------- the Control Center of the glass style ----------

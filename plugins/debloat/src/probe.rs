@@ -53,7 +53,12 @@ pub(crate) fn reg_set(key: &str, value: &str, data: u32) -> bool {
 }
 
 pub(crate) fn undo_path(g: Group) -> PathBuf {
-    PathBuf::from(env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into())).join("winrust-debloat").join(g.file())
+    winrust_common::portable::config_dir()
+        .map_or_else(
+            || PathBuf::from(env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into())).join("winrust-debloat"),
+            |d| d.join("winrust-debloat"),
+        )
+        .join(g.file())
 }
 
 pub(crate) fn hosts_path() -> PathBuf {

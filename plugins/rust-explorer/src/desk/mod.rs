@@ -39,7 +39,7 @@ pub unsafe fn size_workerw(cw: i32, ch: i32) {
 }
 
 pub fn pos_file() -> PathBuf {
-    PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\desktop-icons.txt")
+    winrust_common::portable::user_file(r"rust-explorer\desktop-icons.txt")
 }
 
 /// Saved icon positions: name -> (x, y), from the top left of the primary monitor's icon area.

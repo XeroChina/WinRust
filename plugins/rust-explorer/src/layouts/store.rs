@@ -140,10 +140,9 @@ impl CopyPoint {
 pub struct Store { pub(super) live: PathBuf, pub(super) root: PathBuf }
 impl Store {
     pub fn local() -> io::Result<Self> {
-        let local = env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|p| p.is_absolute()).ok_or_else(bad)?;
         let live = desk::pos_file();
         if !live.is_absolute() { return Err(bad()); }
-        Ok(Self { live, root: local.join(r"WinRust\IconLayouts") })
+        Ok(Self { live, root: winrust_common::portable::local_file("WinRust", "IconLayouts") })
     }
 
     pub(super) fn current(&self) -> io::Result<Option<String>> {

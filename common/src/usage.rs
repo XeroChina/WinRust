@@ -1,4 +1,4 @@
-//! How often each app was started: `%APPDATA%\topbar-usage.txt`, one "name<TAB>count" line per app, by lower-case name
+//! How often each app was started: `topbar-usage.txt`, one "name<TAB>count" line per app, by lower-case name
 //! (a shortcut's file name, an Apps folder entry's display name). Start (topbar) and the search card (rs-launcher) both
 //! rank apps by it and both count launches into it, so each process rereads the file when the other one changed it,
 //! counts on top of what is on disk, and replaces the file in one step.
@@ -9,12 +9,11 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-const FILE: &str = "topbar-usage.txt";
 /// How long a read is trusted before the file's time is checked again: sorting asks for hundreds of counts in a row.
 const RECHECK: Duration = Duration::from_secs(1);
 
 pub fn file() -> PathBuf {
-    PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join(FILE)
+    crate::portable::user_flat_file("topbar-usage")
 }
 
 /// The counts in the file's text; lines that do not parse are skipped.

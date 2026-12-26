@@ -22,7 +22,7 @@ pub enum Mod {
 }
 
 pub fn dir() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\mods"))
+    Some(crate::portable::user_file("mods"))
 }
 
 /// Every mod line of every file, files in name order. Bad lines are skipped.
@@ -146,9 +146,9 @@ pub const WIDGETS_FILE: &str = "widgets.txt";
 pub const MAX_WIDGETS: usize = 6;
 pub const MAX_WIDGET_CHARS: usize = 40;
 
-/// %LOCALAPPDATA%\WinRust\widgets.txt, shared between rs-launcher (writer) and topbar (reader).
+/// The widgets file shared between rs-launcher (writer) and topbar (reader).
 pub fn widgets_file() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|a| PathBuf::from(a).join("WinRust").join(WIDGETS_FILE))
+    Some(crate::portable::local_file("WinRust", WIDGETS_FILE))
 }
 
 /// Keeps the first non-empty trimmed line of each item, capped to `MAX_WIDGET_CHARS` characters and `MAX_WIDGETS` entries.

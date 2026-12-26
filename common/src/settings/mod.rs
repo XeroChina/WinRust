@@ -91,7 +91,9 @@ fn run(uri: &str) {
 }
 
 pub(crate) fn rust_explorer_exe() -> std::path::PathBuf {
-    std::path::PathBuf::from(crate::launch::program_files_dir()).join(r"rust-explorer\rust-explorer.exe")
+    crate::portable::find_program(r"rust-explorer\rust-explorer.exe").unwrap_or_else(|| {
+        std::path::PathBuf::from(crate::launch::program_files_dir()).join(r"rust-explorer\rust-explorer.exe")
+    })
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -120,16 +122,17 @@ fn own_page(uri: &str) -> Option<Own> {
 }
 
 /// rust-settings.exe where the installer puts it: Program Files is writable by administrators only (a user-writable
-/// folder would let any program swap the exe that Win+I starts).
+/// folder would let any program swap the exe that Win+I starts). In portable mode the pack's Program\ folder.
 pub(crate) fn own_exe() -> Option<std::path::PathBuf> {
-    let exe = std::path::PathBuf::from(crate::launch::program_files_dir()).join("rust-settings").join("rust-settings.exe");
+    let exe = crate::portable::find_program(r"rust-settings\rust-settings.exe")
+        .unwrap_or_else(|| std::path::PathBuf::from(crate::launch::program_files_dir()).join("rust-settings").join("rust-settings.exe"));
     exe.is_file().then_some(exe)
 }
 
-/// `%APPDATA%\winrust-settings-native.txt`: when it exists, Win+I and every `ms-settings:` address open Windows' own
+/// `winrust-settings-native.txt`: when it exists, Win+I and every `ms-settings:` address open Windows' own
 /// Settings instead of rust-settings (the bar's "Win+I opens" choice).
 fn native_marker() -> Option<std::path::PathBuf> {
-    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("winrust-settings-native.txt"))
+    Some(crate::portable::user_flat_file("settings-native"))
 }
 
 /// True when Windows' own Settings is chosen over rust-settings.

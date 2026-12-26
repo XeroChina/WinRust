@@ -182,6 +182,11 @@ pub(crate) fn rx_install() -> Result<(), String> {
         if first_setup || winrust_common::reg::get_dword(&switch_key, "ReplaceExplorer").is_none() {
             run("reg", &["add", &switch_key, "/v", "ReplaceExplorer", "/t", "REG_DWORD", "/d", "1", "/f"])?;
         }
+        // Portable packs default to NativeDesktop: the user's desktop tools (PecoFence, Wallpaper Engine, Nilesoft Shell)
+        // keep working under Explorer, while the WinRust taskbar and tools run on top. The user can still turn it off.
+        if winrust_common::portable::is_portable() && winrust_common::reg::get_dword(&switch_key, "NativeDesktop").is_none() {
+            let _ = run("reg", &["add", &switch_key, "/v", "NativeDesktop", "/t", "REG_DWORD", "/d", "1", "/f"]);
+        }
         if first_setup || has_snapshot {
             trim_write(AUTO_RESTART_SHELL.target, 0)?;
         } else {

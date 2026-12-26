@@ -109,10 +109,6 @@ fn program_files() -> PathBuf {
     PathBuf::from(std::env::var_os("ProgramFiles").unwrap_or_else(|| r"C:\Program Files".into()))
 }
 
-pub(super) fn program_data() -> PathBuf {
-    PathBuf::from(std::env::var_os("ProgramData").unwrap_or_else(|| r"C:\ProgramData".into()))
-}
-
 fn topbar_installed() -> bool {
     program_files().join(r"topbar\topbar.exe").is_file()
 }
@@ -124,7 +120,13 @@ fn debloat_exe() -> Option<PathBuf> {
 }
 
 fn debloat_applied(group: &str) -> bool {
-    program_data().join("winrust-debloat").join(format!("undo-{group}.txt")).is_file()
+    winrust_common::portable::config_dir()
+        .map_or_else(
+            || PathBuf::from(std::env::var_os("ProgramData").unwrap_or_else(|| r"C:\ProgramData".into())).join("winrust-debloat"),
+            |d| d.join("winrust-debloat"),
+        )
+        .join(format!("undo-{group}.txt"))
+        .is_file()
 }
 
 pub fn state(id: Id, is_admin: bool) -> State {

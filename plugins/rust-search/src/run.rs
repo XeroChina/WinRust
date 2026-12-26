@@ -74,7 +74,7 @@ pub fn expand(s: &str) -> String {
 
 fn history_file() -> Option<PathBuf> {
     // per user (it is what this person typed), not the shared ProgramData
-    std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("WinRust").join("run-history.txt"))
+    Some(winrust_common::portable::local_file("WinRust", "run-history.txt"))
 }
 
 pub fn history() -> Vec<String> {

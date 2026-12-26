@@ -90,13 +90,13 @@ static LANG: AtomicU8 = AtomicU8::new(u8::MAX); // MAX = not read yet, else a `L
 static LANG_AT: AtomicU64 = AtomicU64::new(0); // when lang.txt was last read, ms since 1970
 
 pub(crate) fn file() -> Option<PathBuf> {
-    // Debug builds and tests can isolate the file under WINRUST_TEST_ROOT; release builds always use Windows' ProgramData.
+    // Debug builds and tests can isolate the file under WINRUST_TEST_ROOT; portable mode puts it in Data\config.
     if cfg!(debug_assertions) {
         if let Some(root) = std::env::var_os("WINRUST_TEST_ROOT") {
             return Some(PathBuf::from(root).join("WinRust").join("lang.txt"));
         }
     }
-    Some(PathBuf::from(launch::program_data_dir()).join("WinRust").join("lang.txt"))
+    Some(crate::portable::config_file("lang.txt"))
 }
 
 /// The current language at run time. In code that has unit tests use `lang!()` instead: it is always Russian under `cargo test`.

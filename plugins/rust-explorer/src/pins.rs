@@ -23,8 +23,7 @@ pub fn known_folders() -> Vec<KnownFolder> {
 }
 
 fn file() -> io::Result<PathBuf> {
-    env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\rust-explorer-pins.txt"))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "APPDATA is not available"))
+    Ok(winrust_common::portable::user_file(r"WinRust\rust-explorer-pins.txt"))
 }
 
 fn normalize(path: &Path) -> Option<PathBuf> {

@@ -78,8 +78,7 @@ impl Default for Settings {
 }
 
 pub fn dir() -> PathBuf {
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    base.join("rtaskmgr")
+    winrust_common::portable::user_file("rtaskmgr")
 }
 
 pub fn render(s: &Settings) -> String {

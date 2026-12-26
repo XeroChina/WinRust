@@ -7,7 +7,7 @@ use std::{io, path::{Path, PathBuf}};
 use windows_sys::Win32::Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW};
 
 fn file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("topbar-hidden-monitors.txt"))
+    Some(crate::portable::user_flat_file("topbar-hidden-monitors"))
 }
 
 /// The device path of the monitor that GDI display `gdi` (`\\.\DISPLAY2`, NUL-terminated) shows: the first active one, as a

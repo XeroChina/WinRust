@@ -58,7 +58,7 @@ fn explorer_is_shell() -> bool {
 
 /// Explorer starts programs without arguments: the copy it starts finds them here (written a moment before).
 fn note_path() -> Option<std::path::PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|l| std::path::PathBuf::from(l).join(r"WinRust\disk-start.txt"))
+    Some(winrust_common::portable::local_file("WinRust", "disk-start.txt"))
 }
 
 fn take_note() -> Option<Vec<String>> {

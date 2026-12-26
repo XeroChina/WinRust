@@ -20,15 +20,14 @@ pub fn file() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("WINRUST_SHORTCUTS") {
         return Some(p.into());
     }
-    let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(crate::launch::program_data_dir()));
-    Some(base.join("WinRust").join("shortcuts.txt"))
+    Some(crate::portable::user_file("shortcuts.txt"))
 }
 
 fn legacy_launcher_file() -> Option<PathBuf> {
     if std::env::var_os("WINRUST_SHORTCUTS").is_some() {
         return None;
     }
-    std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("launcher-hotkey.txt"))
+    Some(crate::portable::user_flat_file("launcher-hotkey"))
 }
 
 /// Migrates `%APPDATA%\launcher-hotkey.txt` (including `off`) into `shortcuts.txt` once, then removes the old file.

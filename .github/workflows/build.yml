@@ -40,8 +40,16 @@ jobs:
           ./scripts/test-wintools-links.ps1
       - name: Clippy and tests
         run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+      - name: Pack portable
+        if: github.event_name == 'push' && matrix.name == 'build'
+        run: powershell -ExecutionPolicy Bypass -File scripts\pack-portable.ps1
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
         with:
           name: ${{ matrix.artifact }}
           path: target/release/plugin-launcher.exe
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && matrix.name == 'build'
+        with:
+          name: WinRust-Portable
+          path: dist/WinRust-Portable-x64.zip

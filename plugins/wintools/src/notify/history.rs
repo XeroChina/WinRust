@@ -9,7 +9,7 @@ use windows_sys::Win32::{
 use winrust_common::t;
 
 pub(super) fn history() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\notifications.tsv"))
+    Some(winrust_common::portable::local_file("WinRust", "notifications.tsv"))
 }
 
 /// (body, what the Open button opens).

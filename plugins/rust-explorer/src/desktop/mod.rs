@@ -100,7 +100,7 @@ pub(super) fn set_wallpaper(h: HWND, p: &Path) {
 }
 
 /// "Hide desktop icons" is a marker file, so it survives restarts.
-pub(super) fn icons_marker() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"WinRust\desktop-icons-hidden.txt") }
+pub(super) fn icons_marker() -> PathBuf { winrust_common::portable::user_file(r"WinRust\desktop-icons-hidden.txt") }
 
 pub(super) fn small_marker() -> PathBuf { icons_marker().with_file_name("small-icons") }
 

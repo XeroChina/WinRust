@@ -21,8 +21,8 @@ pub fn monitors(vx: i32, vy: i32) -> Vec<RECT> {
 /// The BMP for the whole virtual screen (vx, vy, cw x ch): scaled with "fill" onto each monitor on its own, so a second
 /// monitor of another size or aspect gets a whole picture too. 0 = no wallpaper file.
 pub fn load(vx: i32, vy: i32, cw: i32, ch: i32) -> isize {
-    let Ok(base) = std::env::var("LOCALAPPDATA") else { return 0 };
-    let path: Vec<u16> = format!(r"{base}\rs-shell\wallpaper.bmp").encode_utf16().chain([0]).collect();
+    let dir = winrust_common::portable::local_file("rs-shell", "wallpaper.bmp");
+    let path: Vec<u16> = dir.to_string_lossy().encode_utf16().chain([0]).collect();
     unsafe {
         let src = LoadImageW(std::ptr::null_mut(), path.as_ptr(), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
         if src.is_null() { return 0; }

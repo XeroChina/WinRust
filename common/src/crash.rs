@@ -4,12 +4,12 @@ use std::{io::Write, path::Path};
 
 const MAX: u64 = 256 * 1024; // past this size the file starts anew
 
-/// Adds the crashes of this program to %LOCALAPPDATA%\WinRust\<name>-crash.log. Call it first in `main`.
+/// Adds the crashes of this program to the crash log: `%LOCALAPPDATA%\WinRust\<name>-crash.log` normally,
+/// `<root>\Data\local\WinRust\<name>-crash.log` in portable mode. Call it first in `main`.
 pub fn log_panics(name: &'static str) {
     std::panic::set_hook(Box::new(move |info| {
-        if let Some(base) = std::env::var_os("LOCALAPPDATA") {
-            record(&Path::new(&base).join("WinRust").join(format!("{name}-crash.log")), info);
-        }
+        let file = crate::portable::local_file("WinRust", &format!("{name}-crash.log"));
+        record(&file, info);
     }));
 }
 

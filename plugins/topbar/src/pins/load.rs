@@ -50,14 +50,15 @@ pub(super) fn arrange_pins(files: Vec<PathBuf>, key_of: impl Fn(&PathBuf) -> (St
     pins.into_iter().map(|p| p.0).collect()
 }
 
-/// The bar runs elevated and the folders under %APPDATA% are the user's to change: it deletes there only when no part
-/// of the path below %APPDATA% is a junction or a symlink.
+/// The bar runs elevated and the folders under the user dir are the user's to change: it deletes there only when no part
+/// of the path below the base is a junction or a symlink.
 pub(super) fn real_dir(dir: &std::path::Path) -> bool {
-    let Some(mut p) = std::env::var_os("APPDATA").map(PathBuf::from) else { return false };
-    let Ok(rest) = dir.strip_prefix(&p) else { return false };
+    let mut base = winrust_common::portable::user_dir()
+        .unwrap_or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("WinRust")).unwrap_or_default());
+    let Ok(rest) = dir.strip_prefix(&base) else { return false };
     rest.components().all(|c| {
-        p.push(c);
-        std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_dir())
+        base.push(c);
+        std::fs::symlink_metadata(&base).is_ok_and(|m| m.is_dir())
     })
 }
 

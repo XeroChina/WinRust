@@ -27,7 +27,7 @@ fn main() {
 
 /// `%LOCALAPPDATA%\reshell`: the saver's saved refresh rate and the watchdog's log.
 fn data_dir() -> std::path::PathBuf {
-    let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("reshell");
+    let dir = winrust_common::portable::local_dir_path("reshell");
     let _ = std::fs::create_dir_all(&dir);
     dir
 }

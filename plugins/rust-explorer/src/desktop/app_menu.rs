@@ -42,8 +42,8 @@ pub(super) struct Menu(Vec<Command>);
 
 impl Menu {
     pub(super) unsafe fn append(&mut self, parent: HMENU) {
-        let Some(dir) = env::var_os("LOCALAPPDATA") else { return };
-        unsafe { self.append_from(parent, &PathBuf::from(dir).join(r"WinRust\desktop-menu.d")); }
+        let dir = winrust_common::portable::local_file("WinRust", "desktop-menu.d");
+        unsafe { self.append_from(parent, &dir); }
     }
 
     unsafe fn append_from(&mut self, parent: HMENU, dir: &Path) {

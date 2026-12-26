@@ -98,7 +98,7 @@ pub(super) fn single_marker() -> PathBuf { mixed_marker().with_file_name("single
 
 pub(super) fn auto_sizes_marker() -> PathBuf { mixed_marker().with_file_name("auto-folder-sizes") }
 
-pub(super) fn mixed_marker() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer").join("folders-mixed") }
+pub(super) fn mixed_marker() -> PathBuf { winrust_common::portable::user_file("rust-explorer").join("folders-mixed") }
 
 /// "Open .zip files with the default app" (the folder menu switch, #1788): the marker is absent by default, so a .zip opens like a folder.
 pub(super) fn zip_default_marker() -> PathBuf { mixed_marker().with_file_name("zip-default-app") }
@@ -108,10 +108,10 @@ pub(super) fn zip_default_app() -> bool { zip_default_marker().exists() }
 /// "Show the full Windows menu on right-click" (#1425): the marker is absent by default, so the short menu comes first.
 pub(super) fn full_menu_marker() -> PathBuf { mixed_marker().with_file_name("full-menu") }
 
-pub(super) fn group_marker() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\group-by-date") }
+pub(super) fn group_marker() -> PathBuf { winrust_common::portable::user_file(r"rust-explorer\group-by-date") }
 
 /// The user turned date grouping off in Downloads (the menu switch there): without this Downloads is grouped like Explorer's.
-pub(super) fn group_off_marker() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\group-by-date-off") }
+pub(super) fn group_off_marker() -> PathBuf { winrust_common::portable::user_file(r"rust-explorer\group-by-date-off") }
 
 /// Present: the folders are grouped by type (#1349); Downloads has a marker of its own, as for the date.
 pub(super) fn group_type_marker(downloads: bool) -> PathBuf { group_marker().with_file_name(if downloads { "group-by-type-downloads" } else { "group-by-type" }) }

@@ -11,9 +11,10 @@ pub enum CompState {
     RestartNeeded,
 }
 
-/// Returns the executable paths belonging to a component id under `%ProgramFiles%`.
+/// Returns the executable paths belonging to a component id under the program directory
+/// (`<root>\Program` in portable mode, `%ProgramFiles%` otherwise).
 pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
-    let pf = PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()));
+    let pf = crate::portable::program_dir();
     match id {
         "topbar" => vec![pf.join(r"topbar\topbar.exe"), pf.join(r"topbar\reshell.exe"), pf.join(r"topbar\oxid-settings.exe")],
         "rust-explorer" => vec![pf.join(r"rust-explorer\rs-shell.exe"), pf.join(r"rust-explorer\rust-explorer.exe")],
@@ -117,11 +118,10 @@ pub fn component_statuses(latest: Option<&str>) -> Vec<(&'static str, &'static s
         .collect()
 }
 
-/// Reads the most recent `autoupdate:` line from `%ProgramData%\plugin-launcher\install.log`
-/// (legacy releases write there instead of `update-state.txt`).
+/// Reads the most recent `autoupdate:` line from the installer's `install.log`
+/// (legacy releases write it there instead of `update-state.txt`).
 pub fn read_last_install_log_autoupdate() -> Option<String> {
-    let pd = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
-    let log = fs::read_to_string(PathBuf::from(pd).join(r"plugin-launcher\install.log")).ok()?;
+    let log = fs::read_to_string(super::install_log_file()).ok()?;
     let line = log.lines().rev().find(|l| l.contains("autoupdate:"))?;
     let msg = line.split_once("autoupdate:").map(|(_, rest)| rest.trim()).unwrap_or(line.trim());
     (!msg.is_empty()).then(|| msg.to_string())
@@ -199,7 +199,7 @@ pub fn restart_stale_component(
     std::thread::sleep(std::time::Duration::from_millis(250));
 
     if need_overlay && !run_task("rs-overlay") {
-        let pf = PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()));
+        let pf = crate::portable::program_dir();
         let sh = pf.join(r"rust-explorer\rs-shell.exe");
         // Prefer starting rs-shell directly with the desktop user's normal token: `explorer.exe <shortcut>`
         // shows error -2147219195 when Explorer is replaced by WinRust.
@@ -213,7 +213,7 @@ pub fn restart_stale_component(
     }
     if need_rs_search && run_task_prefix("rs-search-") == 0 {
         use std::os::windows::process::CommandExt;
-        let pf = PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()));
+        let pf = crate::portable::program_dir();
         let rs = pf.join(r"rs-search\rs.exe");
         if rs.is_file() {
             let _ = std::process::Command::new(rs).arg("--install").creation_flags(0x0800_0000).status();

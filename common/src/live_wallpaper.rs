@@ -82,7 +82,7 @@ impl Live {
 }
 
 pub fn file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\wallpaper.txt"))
+    Some(crate::portable::user_file("wallpaper.txt"))
 }
 
 /// A picture was chosen as the wallpaper: it must not stay hidden behind a video.

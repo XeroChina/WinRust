@@ -83,7 +83,7 @@ const BASE_ENTRY: usize = 32 + 3 * 256; // u16s
 
 impl Base {
     fn file() -> Option<std::path::PathBuf> {
-        Some(std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\gamma-base.bin"))
+        Some(winrust_common::portable::local_file("WinRust", "gamma-base.bin"))
     }
 
     fn load() -> Base {

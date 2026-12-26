@@ -47,7 +47,7 @@ pub(super) fn follow_wallpaper(h: HWND) {
 /// Where the file manager window was when it last closed: %APPDATA%\rust-explorer\window.txt, `max|normal left top right bottom`
 /// (the restored rectangle, so un-maximizing goes back to the size it had).
 pub(super) fn place_file() -> PathBuf {
-    PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\window.txt")
+    winrust_common::portable::user_file(r"rust-explorer\window.txt")
 }
 
 pub(super) fn parse_place(s: &str) -> Option<(bool, RECT)> {

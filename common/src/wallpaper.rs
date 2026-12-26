@@ -1,5 +1,6 @@
-//! The wallpaper as the BMP the rust-explorer desktop paints (%LOCALAPPDATA%\rs-shell\wallpaper.bmp). rs-shell makes it at
-//! sign-in; the desktop makes it again when the wallpaper changes while it runs (#188).
+//! The wallpaper as the BMP the rust-explorer desktop paints (`%LOCALAPPDATA%\rs-shell\wallpaper.bmp` normally,
+//! `<root>\Data\local\rs-shell\wallpaper.bmp` in portable mode). rs-shell makes it at sign-in; the desktop makes it
+//! again when the wallpaper changes while it runs (#188).
 use std::{path::{Path, PathBuf}, ptr, time::SystemTime};
 
 fn wide(s: &str) -> Vec<u16> {
@@ -43,7 +44,7 @@ fn source() -> Option<PathBuf> {
 }
 
 fn copy_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|b| PathBuf::from(b).join("rs-shell").join("wallpaper.bmp"))
+    Some(crate::portable::local_file("rs-shell", "wallpaper.bmp"))
 }
 
 fn modified(p: &Path) -> Option<SystemTime> {

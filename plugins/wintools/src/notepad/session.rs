@@ -63,7 +63,7 @@ pub(super) fn claim_session_owner() -> Option<SessionLock> {
 }
 
 fn session_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("WinRust").join("notepad-session"))
+    Some(winrust_common::portable::local_file("WinRust", "notepad-session"))
 }
 
 pub(super) fn enabled() -> bool {

@@ -16,7 +16,8 @@ pub(crate) fn wide(s: &str) -> Vec<u16> { s.encode_utf16().chain([0]).collect() 
 pub(crate) fn dir() -> PathBuf { std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())).unwrap_or_default() }
 
 fn program_files() -> PathBuf {
-    PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()))
+    // <root>\Program in portable mode, the real Program Files otherwise
+    winrust_common::portable::program_dir()
 }
 
 /// An exe next to us, else the one the topbar plugin installed (the rust-explorer plugin keeps only its own files in its folder).
@@ -105,11 +106,11 @@ pub(crate) fn set_wallpaper() {
     unsafe { SystemParametersInfoW(0x14, 0, wide(&path.to_string_lossy()).as_ptr() as _, 0) }; // SPI_SETDESKWALLPAPER
 }
 
-/// Appends a line to %LOCALAPPDATA%\rs-shell\log.txt: a shell has no console, so this is the only way to see what it did.
+/// Appends a line to the shell's log: `%LOCALAPPDATA%\rs-shell\log.txt` normally,
+/// `<root>\Data\local\rs-shell\log.txt` in portable mode. A shell has no console, so this is the only way to see what it did.
 pub(crate) fn log(msg: &str) {
     use std::io::Write;
-    let Ok(base) = std::env::var("LOCALAPPDATA") else { return };
-    let dir = PathBuf::from(base).join("rs-shell");
+    let dir = winrust_common::portable::local_dir_path("rs-shell");
     let _ = std::fs::create_dir_all(&dir);
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("log.txt")) { let _ = writeln!(f, "[{t}] {msg}"); }

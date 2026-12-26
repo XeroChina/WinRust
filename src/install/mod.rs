@@ -52,7 +52,16 @@ pub(crate) fn shortcut(lnk: &Path, target: &Path, args: &str) -> Result<(), Stri
 }
 
 pub(crate) fn log(s: &str) {
-    let d = program_data().join("plugin-launcher");
+    // Portable mode: the log and journal live in <root>\Data\setup, not %ProgramData%\plugin-launcher.
+    let d = if winrust_common::portable::is_portable() {
+        if let Some(dir) = winrust_common::portable::setup_dir() {
+            dir
+        } else {
+            program_data().join("plugin-launcher")
+        }
+    } else {
+        program_data().join("plugin-launcher")
+    };
     // SYSTEM and admins append here: a folder another user made first must not stay theirs (a link in place of the log
     // would send the lines anywhere). A junction is removed, not followed: its target is somebody else's folder.
     if fs::symlink_metadata(&d).is_ok_and(|m| m.file_type().is_symlink()) {
@@ -61,9 +70,12 @@ pub(crate) fn log(s: &str) {
     let _ = fs::create_dir_all(&d);
     static LOCK: std::sync::Once = std::sync::Once::new();
     LOCK.call_once(|| {
-        let dir = d.display().to_string();
-        let _ = run("icacls", &[&dir, "/setowner", "*S-1-5-32-544", "/Q"]);
-        let _ = run("icacls", &[&dir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-545:(OI)(CI)RX", "/Q"]);
+        // In a portable pack the folder is already owned by the user: no ACL dance needed.
+        if !winrust_common::portable::is_portable() {
+            let dir = d.display().to_string();
+            let _ = run("icacls", &[&dir, "/setowner", "*S-1-5-32-544", "/Q"]);
+            let _ = run("icacls", &[&dir, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-545:(OI)(CI)RX", "/Q"]);
+        }
     });
     let file = d.join("install.log");
     if fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) {
@@ -119,7 +131,13 @@ pub(crate) fn with_payload<T>(need: &[&str], f: impl FnOnce(&Path) -> Result<T, 
 }
 
 pub(crate) fn program_files() -> PathBuf {
-    PathBuf::from(winrust_common::launch::program_files_dir())
+    // In a portable pack the exes live in <root>\Program, not Program Files: the
+    // installer writes there and the shortcuts it makes point there too.
+    if winrust_common::portable::is_portable() {
+        winrust_common::portable::program_dir()
+    } else {
+        PathBuf::from(winrust_common::launch::program_files_dir())
+    }
 }
 
 // shortcut: Windows makes at most one restore point per 24 h and it needs System Protection on; failures are ignored.

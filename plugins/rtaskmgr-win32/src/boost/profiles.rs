@@ -1,6 +1,6 @@
 use crate::sys;
 use std::{fs, path::{Path, PathBuf}, ptr::null_mut};
-use super::{Id, program_data};
+use super::Id;
 
 // ---------- профили ----------
 
@@ -36,7 +36,7 @@ pub(super) const WORK_PROCS: &[ProcSpec] = &[
 ];
 
 fn profile_file() -> PathBuf {
-    program_data().join(r"WinRust\profile.txt")
+    winrust_common::portable::config_file(r"WinRust\profile.txt")
 }
 
 /// Файл профиля: первая строка game/work, дальше `svc|<имя>` (остановлено нами) и `run|<команда>` (закрыто нами).

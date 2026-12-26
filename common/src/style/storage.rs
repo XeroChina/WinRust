@@ -13,8 +13,11 @@ pub const SHARED_FILES: &[&str] = &[
     "windows-looks.txt", "tray-all.txt", "alttab-monitor.txt", "ui-font.txt", "corners.txt",
 ];
 
-/// %ProgramData%\WinRust, where shared look and bar settings live.
+/// The shared file directory: `%ProgramData%\WinRust` normally, `<root>\Data\config` in portable mode.
 pub fn data_dir() -> Option<PathBuf> {
+    if let Some(dir) = crate::portable::config_dir() {
+        return Some(dir);
+    }
     Some(PathBuf::from(crate::launch::program_data_dir()).join("WinRust"))
 }
 

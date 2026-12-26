@@ -15,7 +15,8 @@ pub(crate) fn ps(script: &str) -> Result<String, String> {
 }
 
 pub(crate) fn install_dir() -> std::path::PathBuf {
-    std::path::Path::new(&env::var("ProgramFiles").unwrap_or_else(|_| "C:\\Program Files".into())).join("rs-search")
+    // In portable mode the pack's Program\ folder, not the real Program Files.
+    winrust_common::portable::program_dir().join("rs-search")
 }
 
 /// Registers and starts one boot task per drive. A drive whose task was disabled (Task Scheduler, `Disable-ScheduledTask`)
