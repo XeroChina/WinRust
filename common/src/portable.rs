@@ -39,7 +39,7 @@ pub fn is_portable() -> bool {
 pub fn portable_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?;
-    for dir in [exe_dir, exe_dir.parent().filter(|p| !p.as_os_str().is_empty())] {
+    for dir in [Some(exe_dir), exe_dir.parent().filter(|p| !p.as_os_str().is_empty())] {
         if let Some(dir) = dir {
             if MARKERS.iter().any(|m| dir.join(m).is_file()) {
                 return Some(dir.to_path_buf());
