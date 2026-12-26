@@ -20,7 +20,7 @@ pub fn file() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("WINRUST_SHORTCUTS") {
         return Some(p.into());
     }
-    Some(crate::portable::user_file("shortcuts.txt"))
+    Some(crate::portable::config_file("shortcuts.txt"))
 }
 
 fn legacy_launcher_file() -> Option<PathBuf> {
