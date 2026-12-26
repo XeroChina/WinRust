@@ -87,6 +87,7 @@ fn run_launcher_file() -> bool {
         // a command line: the program is the first token, the rest its arguments
         let (prog, args) = split_cmdline(line);
         let rel = program_rel(&prog);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
         started |= start_silent(&rel, &args);
     }
     started
@@ -200,17 +201,19 @@ fn main() {
         // a single tool: start it and exit
         _ => {
             let rel = match TOOLS.iter().find(|(name, _)| *name == cmd) {
-                Some((_, rel)) => (*rel).to_string(),
+                Some((_, rel)) => Some((*rel).to_string()),
                 None => {
                     eprintln!("WinRust: unknown command '{cmd}'. Try: start, stop, restart, status, or a tool name.");
-                    2
+                    None
                 }
             };
-            if start_silent(&rel, &[]) {
-                0
-            } else {
-                eprintln!("WinRust: {rel} not found in the portable pack.");
-                1
+            match rel {
+                Some(rel) if start_silent(&rel, &[]) => 0,
+                Some(rel) => {
+                    eprintln!("WinRust: {rel} not found in the portable pack.");
+                    1
+                }
+                None => 2,
             }
         }
     };
