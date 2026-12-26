@@ -161,7 +161,9 @@ fn program_rel(prog: &str) -> String {
 /// Stops the shell: terminates topbar and reshell, then restores the Windows taskbar.
 fn stop_shell() {
     for proc in SHELL_PROCS {
-        stop_process(proc);
+        for pid in winrust_common::proc::pids(proc) {
+            winrust_common::proc::kill(pid);
+        }
     }
     // topbar --restore brings the stock taskbar back after it is gone.
     let restore = program_dir().join("topbar").join("topbar.exe");
@@ -170,59 +172,8 @@ fn stop_shell() {
     }
 }
 
-fn stop_process(name: &str) {
-    use windows_sys::Win32::System::Process::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
-    use windows_sys::Win32::System::Threading::WaitForSingleObject;
-    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE, HANDLE};
-    unsafe {
-        let pid = process_pid(name);
-        if pid == 0 {
-            return;
-        }
-        let h: HANDLE = OpenProcess(PROCESS_TERMINATE, 0, pid);
-        if h.is_null() || h == INVALID_HANDLE_VALUE {
-            return;
-        }
-        TerminateProcess(h, 0);
-        let _ = WaitForSingleObject(h, 5000);
-        CloseHandle(h);
-    }
-}
-
-/// Finds the process id of a running program by its file name, through the snapshot.
-fn process_pid(name: &str) -> u32 {
-    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
-    };
-    use windows_sys::Win32::Foundation::CloseHandle;
-    unsafe {
-        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-        if snap.is_null() || snap as isize == -1 {
-            return 0;
-        }
-        let mut pe: PROCESSENTRY32W = std::mem::zeroed();
-        pe.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-        let mut found = 0;
-        if Process32FirstW(snap, &mut pe) != 0 {
-            check_entry(&pe, name, &mut found);
-            while found == 0 && Process32NextW(snap, &mut pe) != 0 {
-                check_entry(&pe, name, &mut found);
-            }
-        }
-        CloseHandle(snap);
-        found
-    }
-}
-
-fn check_entry(pe: &PROCESSENTRY32W, name: &str, found: &mut u32) {
-    let len = pe.szExeFile.iter().position(|&c| c == 0).unwrap_or(pe.szExeFile.len());
-    if name.eq_ignore_ascii_case(&String::from_utf16_lossy(&pe.szExeFile[..len])) {
-        *found = pe.th32ProcessID;
-    }
-}
-
 fn shell_running() -> bool {
-    SHELL_PROCS.iter().any(|p| process_pid(p) != 0)
+    SHELL_PROCS.iter().any(|p| !winrust_common::proc::pids(p).is_empty())
 }
 
 fn main() {
