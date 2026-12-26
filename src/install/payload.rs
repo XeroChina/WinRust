@@ -1,20 +1,15 @@
-//! Where the payload exes come from, and the portable pack's integrity check.
+//! Where the portable pack's exes come from, and the pack's integrity check.
 //!
-//! Three sources, tried in this order:
-//! 1. the exes embedded in this build (`payload.txt`, `build.rs`) — the system installer;
-//! 2. a `payload\` two levels up, but only from a cargo `target\release` build (`disk_payload`);
-//! 3. the portable pack's `payload-map.txt`, which says which subfolder under `Program\` each exe lives in and the
-//!    SHA256 it must have. A portable pack's `Program\` is user-writable, so nothing in it may decide what gets
-//!    installed as a SYSTEM task unless it still carries the hash the pack was built with.
+//! The portable pack's `payload-map.txt` says which subfolder under `Program\` each exe lives in and the
+//! SHA256 it must have. A portable pack's `Program\` is user-writable, so nothing in it may decide what gets
+//! installed as a SYSTEM task unless it still carries the hash the pack was built with.
 //!
-//! `unpack_into` copies an exe this build carries into the unpack folder; `packed_path` returns the portable pack's own
-//! file, which is copied by nobody: in a portable pack the exe is already where the install puts it, and the hash
-//! check above is what makes taking it from there safe.
-use crate::*;
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+//! `packed_path` returns the pack's own file, which is copied by nobody: in a portable pack the exe is already
+//! where the install puts it, and the hash check is what makes taking it from there safe.
+//! Also a test target (std and winrust-common only): the unpack side, which needs the crate's `PAYLOAD` and
+//! `log`, lives in `install/mod.rs`.
+use winrust_common::tf;
+use std::{fs, path::PathBuf};
 
 /// `<root>\payload-map.txt`: `name = subfolder | sha256`, one exe per line, `#` comments. Written by
 /// `scripts\pack-portable.ps1` next to the exes it describes.
@@ -23,6 +18,7 @@ pub(crate) fn map_file() -> Option<PathBuf> {
 }
 
 /// One map entry: the subfolder under `Program\` and the hash the file must have.
+#[derive(Debug)]
 struct Mapped {
     sub: String,
     sha: String,
@@ -75,31 +71,6 @@ fn packed(name: &str, entries: &[(String, Mapped)]) -> Result<PathBuf, String> {
         return Err(tf!("{name}: проверка не пройдена: ожидалось {}, нашлось {}", "{name}: check failed: expected {}, found {}", ar: "{name}: فشل التحقق: المتوقع {}، الموجود {}", ja: "{name}: 検査に失敗: 期待 {}、実測 {}", pt: "{name}: verificação falhou: esperado {}, encontrado {}", zh: "{name}：校验未通过：期望 {}，实际 {}", es: "{name}: la verificación falló: se esperaba {}, se encontró {}", de: "{name}: Prüfung fehlgeschlagen: {} erwartet, {} gefunden", fr: "{name} : vérification échouée : {} attendu, {} trouvé", tr: "{name}: kiểm tra geçemedi: beklenen {}, bulunan {}", tw: "{name}：檢驗未通過：期望 {}，實際 {}", uk: "{name}: перевірка не пройшла: очікувалося {}, знайдено {}", m.sha.as_str(), got.as_str()));
     }
     Ok(path)
-}
-
-/// The unpack failure, in the installer's language.
-fn unpack_err(name: &str, e: impl std::fmt::Display) -> String {
-    tf!("распаковка {name}: {e}", "unpacking {name}: {e}", ar: "فك ضغط {name}: {e}", ja: "{name} を展開中: {e}", pt: "descompactando {name}: {e}", zh: "正在解压 {name}：{e}", es: "desempaquetando {name}: {e}", de: "{name} wird entpackt: {e}", fr: "décompression de {name} : {e}", tr: "çıkarılıyor {name}: {e}", tw: "正在解壓縮 {name}：{e}", uk: "розпакування {name}: {e}")
-}
-
-/// The "where it came from" line for the development `payload\`.
-pub(crate) fn log_dev_source(name: &str, path: &Path) {
-    log(&tf!("{name}: из {}", "{name}: from {}", ar: "{name}: من {}", ja: "{name}: {} から", pt: "{name}: de {}", zh: "{name}：来自 {}", es: "{name}: desde {}", de: "{name}: aus {}", fr: "{name} : depuis {}", tr: "{name}: buradan {}", tw: "{name}：來自 {}", uk: "{name}: з {}", path.display()));
-}
-
-/// Unpacks one exe this build carries into `dst`: the embedded bytes, or the repository's `payload\` from a cargo
-/// `target\release` build. Only that layout is trusted (see `disk_payload`): a `payload\` next to the installer could
-/// be a user's Downloads folder, and an installer started from there must never unpack the user's exes into Program
-/// Files and SYSTEM tasks.
-pub(crate) fn unpack_into(name: &str, dst: &Path) -> Result<(), String> {
-    if let Some((_, bytes)) = PAYLOAD.iter().find(|(m, _)| *m == name) {
-        return fs::write(dst, bytes).map_err(|e| unpack_err(name, e));
-    }
-    if let Some(p) = disk_payload().map(|d| d.join(name)).filter(|p| p.is_file()) {
-        log_dev_source(name, &p);
-        return fs::copy(&p, dst).map(|_| ()).map_err(|e| unpack_err(name, format!("{e} ({})", p.display())));
-    }
-    Err(tf!("нет {name} в сборке", "{name} is missing from the build", ar: "{name} مفقود من الإصدار", ja: "{name} がビルドに含まれていません", pt: "{name} não está na compilação", zh: "构建中缺少 {name}", es: "falta {name} en la compilación", de: "{name} fehlt im Build", fr: "{name} est absent de la compilation", tr: "Derlemede {name} eksik", tw: "組建中缺少 {name}", uk: "{name} відсутній у збірці"))
 }
 
 /// The portable pack's own file for one exe: hash-checked, and already where the install puts it.
@@ -163,6 +134,62 @@ mod tests {
     fn a_name_absent_from_the_map_is_named() {
         let e = packed("topbar.exe", &[entry("rs.exe", "rs-search", "0")]).unwrap_err();
         assert!(e.contains("topbar.exe"), "{e}");
+        assert!(e.contains("payload-map.txt"), "{e}");
+    }
+
+    /// A fake pack root with a map and one exe in `Program\`, for the `packed_path` chain.
+    struct Pack {
+        dir: PathBuf,
+        keep_env: Option<std::ffi::OsString>,
+    }
+
+    impl Pack {
+        fn new(name: &str, map: &str, bytes: &[u8]) -> Self {
+            let dir = std::env::temp_dir().join(format!("winrust-payload-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(dir.join(r"Program\rs-search")).unwrap();
+            fs::write(dir.join("portable"), b"").unwrap();
+            fs::write(dir.join("payload-map.txt"), map).unwrap();
+            fs::write(dir.join(r"Program\rs-search\rs.exe"), bytes).unwrap();
+            let keep_env = std::env::var_os("WINRUST_PORTABLE_DIR");
+            unsafe { std::env::set_var("WINRUST_PORTABLE_DIR", &dir) };
+            Self { dir, keep_env }
+        }
+    }
+
+    impl Drop for Pack {
+        fn drop(&mut self) {
+            match self.keep_env.take() {
+                Some(v) => unsafe { std::env::set_var("WINRUST_PORTABLE_DIR", v) },
+                None => unsafe { std::env::remove_var("WINRUST_PORTABLE_DIR") },
+            }
+            let _ = fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    #[test]
+    fn packed_path_returns_the_hash_checked_pack_file() {
+        let sha = winrust_common::store::sha256_hex(b"pack exe");
+        let p = Pack::new("ok", &format!("rs.exe = rs-search | {sha}\n"), b"pack exe");
+        assert_eq!(packed_path("rs.exe").unwrap(), p.dir.join(r"Program\rs-search\rs.exe"));
+    }
+
+    #[test]
+    fn a_tampered_pack_file_fails_the_hash_check() {
+        let sha = winrust_common::store::sha256_hex(b"the original");
+        let _p = Pack::new("tamper", &format!("rs.exe = rs-search | {sha}\n"), b"tampered");
+        let e = packed_path("rs.exe").unwrap_err();
+        assert!(e.contains("rs.exe"), "{e}");
+        assert!(e.contains(&sha), "{e}");
+    }
+
+    #[test]
+    fn a_damaged_or_absent_map_is_reported() {
+        let _p = Pack::new("nomap", "# nothing in the map\n", b"");
+        let e = packed_path("rs.exe").unwrap_err();
+        assert!(e.contains("rs.exe"), "{e}");
+        let _p = Pack::new("badmap", "rs.exe = rs-search | 9f2c\n", b"");
+        let e = packed_path("rs.exe").unwrap_err();
         assert!(e.contains("payload-map.txt"), "{e}");
     }
 

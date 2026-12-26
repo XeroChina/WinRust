@@ -112,6 +112,27 @@ pub(crate) fn disk_payload() -> Option<PathBuf> {
     d.ends_with(r"target\release").then(|| d.join(r"..\..\payload")).filter(|p| p.is_dir())
 }
 
+/// The unpack failure, in the installer's language.
+fn unpack_err(name: &str, e: impl std::fmt::Display) -> String {
+    tf!("распаковка {name}: {e}", "unpacking {name}: {e}", ar: "فك ضغط {name}: {e}", ja: "{name} を展開中: {e}", pt: "descompactando {name}: {e}", zh: "正在解压 {name}：{e}", es: "desempaquetando {name}: {e}", de: "{name} wird entpackt: {e}", fr: "décompression de {name} : {e}", tr: "çıkarılıyor {name}: {e}", tw: "正在解壓縮 {name}：{e}", uk: "розпакування {name}: {e}")
+}
+
+/// Unpacks one exe this build carries into `dst`: the embedded bytes, or the repository's `payload\` from a cargo
+/// `target\release` build. Only that layout is trusted (see `disk_payload`): a `payload\` next to the installer could
+/// be a user's Downloads folder, and an installer started from there must never unpack the user's exes into Program
+/// Files and SYSTEM tasks. (In `mod.rs`, not `payload.rs`: it needs this crate's `PAYLOAD` and `log`, and `payload.rs`
+/// is also a standalone test target.)
+fn unpack_into(name: &str, dst: &Path) -> Result<(), String> {
+    if let Some((_, bytes)) = PAYLOAD.iter().find(|(m, _)| *m == name) {
+        return fs::write(dst, bytes).map_err(|e| unpack_err(name, e));
+    }
+    if let Some(p) = disk_payload().map(|d| d.join(name)).filter(|p| p.is_file()) {
+        log(&tf!("{name}: из {}", "{name}: from {}", ar: "{name}: من {}", ja: "{name}: {} から", pt: "{name}: de {}", zh: "{name}：来自 {}", es: "{name}: desde {}", de: "{name}: aus {}", fr: "{name} : depuis {}", tr: "{name}: buradan {}", tw: "{name}：來自 {}", uk: "{name}: з {}", p.display()));
+        return fs::copy(&p, dst).map(|_| ()).map_err(|e| unpack_err(name, format!("{e} ({})", p.display())));
+    }
+    Err(tf!("нет {name} в сборке", "{name} is missing from the build", ar: "{name} مفقود من الإصدار", ja: "{name} がビルドに含まれていません", pt: "{name} não está na compilação", zh: "构建中缺少 {name}", es: "falta {name} en la compilación", de: "{name} fehlt im Build", fr: "{name} est absent de la compilation", tr: "Derlemede {name} eksik", tw: "組建中缺少 {name}", uk: "{name} відсутній у збірці"))
+}
+
 /// The `need`ed payload exes, ready for an install: run `f` with them.
 ///
 /// Embedded (and, from a cargo build, dev `payload\`) exes are unpacked into a folder under Program Files first:
@@ -125,7 +146,7 @@ pub(crate) fn with_payload<T>(need: &[&str], f: impl FnOnce(&payload::Payload) -
         let mut files = Vec::with_capacity(need.len());
         let mut r = Ok(());
         for n in need {
-            match payload::unpack_into(n, &d.join(n)) {
+            match unpack_into(n, &d.join(n)) {
                 Ok(()) => files.push(((*n).to_string(), d.join(n))),
                 Err(e) => {
                     r = Err(e);
