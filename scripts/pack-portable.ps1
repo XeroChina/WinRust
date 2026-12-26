@@ -11,6 +11,7 @@ $payload = Join-Path $root 'payload'
 
 # The exe name in payload\ -> the subfolder it goes into under Program\.
 # Mirrors the installer's own layout (src\install\*): each plugin gets its own folder.
+# view-bar-spotify.exe is not here: the installer puts it in the signed-in user's profile, outside the pack.
 $layout = @{
     'rs.exe'              = 'rs-search'
     'rs-launcher.exe'     = 'rs-search'
@@ -19,6 +20,7 @@ $layout = @{
     'topbar.exe'          = 'topbar'
     'reshell.exe'         = 'topbar'
     'oxid-settings.exe'   = 'topbar'
+    'rusty-lyrics.exe'    = 'topbar'
     'rust-explorer.exe'   = 'rust-explorer'
     'rs-shell.exe'        = 'rust-explorer'
     'wiztree.exe'         = 'winrust-disk'

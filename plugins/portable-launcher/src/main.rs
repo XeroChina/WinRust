@@ -41,6 +41,7 @@ const TOOLS: &[(&str, &str)] = &[
     ("rs-shell", r"rust-explorer\rs-shell.exe"),
     ("rs-du", r"rtaskmgr\rs-du.exe"),
     ("oxid-settings", r"topbar\oxid-settings.exe"),
+    ("lyrics", r"topbar\rusty-lyrics.exe"),
 ];
 
 /// `Data\config\launcher.txt`: one command line per line, run at `start`.

@@ -10,8 +10,8 @@ WinRust\
 ├─ setup.exe          系统级设置工具（首次安装、IFEO、计划任务等，需管理员）
 ├─ portable           便携模式标志文件（存在即激活便携路径）
 ├─ payload-map.txt    Program\ 下每个 exe 的路径与 SHA256（setup.exe 安装前逐个校验）
-├─ Program\           全部 17 个运行程序（与安装器在 Program Files 下的布局一致）
-│   ├─ topbar\          topbar.exe, reshell.exe, oxid-settings.exe
+├─ Program\           全部 18 个运行程序（与安装器在 Program Files 下的布局一致）
+│   ├─ topbar\          topbar.exe, reshell.exe, oxid-settings.exe, rusty-lyrics.exe
 │   ├─ rust-explorer\   rust-explorer.exe, rs-shell.exe
 │   ├─ rs-search\       rs.exe, rs-launcher.exe
 │   ├─ rtaskmgr\        rtaskmgr-win32.exe, rs-du.exe

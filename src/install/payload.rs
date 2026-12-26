@@ -29,7 +29,7 @@ struct Mapped {
 }
 
 fn bad_line(line: &str) -> String {
-    tf!("некорректная строка в payload-map.txt: {line}", "malformed line in payload-map.txt: {line}", ja: "payload-map.txt の行が不正です: {line}", pt: "linha malformada em payload-map.txt: {line}", zh: "payload-map.txt 中的行格式有误：{line}", es: "línea malformada en payload-map.txt: {line}", de: "Fehlerhafte Zeile in payload-map.txt: {line}", fr: "ligne malformée dans payload-map.txt : {line}", tr: "payload-map.txt içinde hatalı satır: {line}", tw: "payload-map.txt 中的行格式有誤：{line}", uk: "помилковий рядок у payload-map.txt: {line}")
+    tf!("некорректная строка в payload-map.txt: {line}", "malformed line in payload-map.txt: {line}", ar: "سطر مشوه في payload-map.txt: {line}", ja: "payload-map.txt の行が不正です: {line}", pt: "linha malformada em payload-map.txt: {line}", zh: "payload-map.txt 中的行格式有误：{line}", es: "línea malformada en payload-map.txt: {line}", de: "Fehlerhafte Zeile in payload-map.txt: {line}", fr: "ligne malformée dans payload-map.txt : {line}", tr: "payload-map.txt içinde hatalı satır: {line}", tw: "payload-map.txt 中的行格式有誤：{line}", uk: "помилковий рядок у payload-map.txt: {line}")
 }
 
 /// Parses the map. Every failure names the line it came from.
@@ -57,34 +57,34 @@ fn parse_map(text: &str) -> Result<Vec<(String, Mapped)>, String> {
 /// The pack's map, or why it could not be read.
 fn portable_map() -> Result<Vec<(String, Mapped)>, String> {
     let Some(file) = map_file() else {
-        return Err(tf!("нет payload-map.txt: portable-пакет повреждён", "no payload-map.txt: the portable pack is damaged", ja: "payload-map.txt がない: portable パックが壊れています", pt: "não existe payload-map.txt: o pacote portátil está danificado", zh: "没有 payload-map.txt：便携包已损坏", es: "no existe payload-map.txt: el paquete portable está dañado", de: "payload-map.txt fehlt: das portable Paket ist beschädigt", fr: "aucun payload-map.txt : le pack portable est endommagé", tr: "payload-map.txt yok: taşınabilir paket bozuk", tw: "沒有 payload-map.txt：便攜包已損壞", uk: "payload-map.txt відсутній: portable-пакет пошкоджено"));
+        return Err(tf!("нет payload-map.txt: portable-пакет повреждён", "no payload-map.txt: the portable pack is damaged", ar: "لا يوجد payload-map.txt: حزمة المحمول تالفة", ja: "payload-map.txt がない: portable パックが壊れています", pt: "não existe payload-map.txt: o pacote portátil está danificado", zh: "没有 payload-map.txt：便携包已损坏", es: "no existe payload-map.txt: el paquete portable está dañado", de: "payload-map.txt fehlt: das portable Paket ist beschädigt", fr: "aucun payload-map.txt : le pack portable est endommagé", tr: "payload-map.txt yok: taşınabilir paket bozuk", tw: "沒有 payload-map.txt：便攜包已損壞", uk: "payload-map.txt відсутній: portable-пакет пошкоджено"));
     };
-    let text = fs::read_to_string(&file).map_err(|e| tf!("нельзя прочитать {file}: {e}", "cannot read {file}: {e}", ja: "{file} が読めません: {e}", pt: "não se pode ler {file}: {e}", zh: "无法读取 {file}：{e}", es: "no se puede leer {file}: {e}", de: "{file} ist nicht lesbar: {e}", fr: "impossible de lire {file} : {e}", tr: "{file} okunamıyor: {e}", tw: "無法讀取 {file}：{e}", uk: "не відкрити {file}: {e}"))?;
+    let text = fs::read_to_string(&file).map_err(|e| tf!("нельзя прочитать {file}: {e}", "cannot read {file}: {e}", ar: "لا يمكن قراءة {file}: {e}", ja: "{file} が読めません: {e}", pt: "não se pode ler {file}: {e}", zh: "无法读取 {file}：{e}", es: "no se puede leer {file}: {e}", de: "{file} ist nicht lesbar: {e}", fr: "impossible de lire {file} : {e}", tr: "{file} okunamıyor: {e}", tw: "無法讀取 {file}：{e}", uk: "не відкрити {file}: {e}"))?;
     parse_map(&text)
 }
 
 /// The path a packed exe should be at, and a check that the file there is the one the pack was built with.
 fn packed(name: &str, entries: &[(String, Mapped)]) -> Result<PathBuf, String> {
     let Some((_, m)) = entries.iter().find(|(n, _)| n == name) else {
-        return Err(tf!("{name} нет в payload-map.txt", "{name} is not in payload-map.txt", ja: "{name} は payload-map.txt にありません", pt: "{name} não está em payload-map.txt", zh: "payload-map.txt 中没有 {name}", es: "{name} no está en payload-map.txt", de: "{name} fehlt in payload-map.txt", fr: "{name} n’est pas dans payload-map.txt", tr: "{name} payload-map.txt içinde yok", tw: "payload-map.txt 中沒有 {name}", uk: "{name} відсутній у payload-map.txt"));
+        return Err(tf!("{name} нет в payload-map.txt", "{name} is not in payload-map.txt", ar: "{name} غير موجود في payload-map.txt", ja: "{name} は payload-map.txt にありません", pt: "{name} não está em payload-map.txt", zh: "payload-map.txt 中没有 {name}", es: "{name} no está en payload-map.txt", de: "{name} fehlt in payload-map.txt", fr: "{name} n’est pas dans payload-map.txt", tr: "{name} payload-map.txt içinde yok", tw: "payload-map.txt 中沒有 {name}", uk: "{name} відсутній у payload-map.txt"));
     };
     let path = winrust_common::portable::program_dir().join(&m.sub).join(name);
-    let bytes = fs::read(&path).map_err(|e| tf!("{name}: файла нет в пакете: {e}", "{name}: the file is missing from the pack: {e}", ja: "{name}: パック内にファイルがありません: {e}", pt: "{name}: o arquivo está ausente do pacote: {e}", zh: "{name}：包里没有这个文件：{e}", es: "{name}: el archivo no está en el paquete: {e}", de: "{name}: die Datei fehlt im Pack: {e}", fr: "{name} : le fichier est absent du pack : {e}", tr: "{name}: dosya paket içinde yok: {e}", tw: "{name}：包裡沒有這個檔案：{e}", uk: "{name}: файлу немає в пакеті: {e}"))?;
+    let bytes = fs::read(&path).map_err(|e| tf!("{name}: файла нет в пакете: {e}", "{name}: the file is missing from the pack: {e}", ar: "{name}: الملف مفقود من الحزمة: {e}", ja: "{name}: パック内にファイルがありません: {e}", pt: "{name}: o arquivo está ausente do pacote: {e}", zh: "{name}：包里没有这个文件：{e}", es: "{name}: el archivo no está en el paquete: {e}", de: "{name}: die Datei fehlt im Pack: {e}", fr: "{name} : le fichier est absent du pack : {e}", tr: "{name}: dosya paket içinde yok: {e}", tw: "{name}：包裡沒有這個檔案：{e}", uk: "{name}: файлу немає в пакеті: {e}"))?;
     let got = winrust_common::store::sha256_hex(&bytes);
     if got != m.sha {
-        return Err(tf!("{name}: проверка не пройдена: ожидалось {}, нашлось {}", "{name}: check failed: expected {}, found {}", ja: "{name}: 検査に失敗: 期待 {}、実測 {}", pt: "{name}: verificação falhou: esperado {}, encontrado {}", zh: "{name}：校验未通过：期望 {}，实际 {}", es: "{name}: la verificación falló: se esperaba {}, se encontró {}", de: "{name}: Prüfung fehlgeschlagen: {} erwartet, {} gefunden", fr: "{name} : vérification échouée : {} attendu, {} trouvé", tr: "{name}: kiểm tra geçemedi: beklenen {}, bulunan {}", tw: "{name}：檢驗未通過：期望 {}，實際 {}", uk: "{name}: перевірка не пройшла: очікувалося {}, знайдено {}", m.sha.as_str(), got.as_str()));
+        return Err(tf!("{name}: проверка не пройдена: ожидалось {}, нашлось {}", "{name}: check failed: expected {}, found {}", ar: "{name}: فشل التحقق: المتوقع {}، الموجود {}", ja: "{name}: 検査に失敗: 期待 {}、実測 {}", pt: "{name}: verificação falhou: esperado {}, encontrado {}", zh: "{name}：校验未通过：期望 {}，实际 {}", es: "{name}: la verificación falló: se esperaba {}, se encontró {}", de: "{name}: Prüfung fehlgeschlagen: {} erwartet, {} gefunden", fr: "{name} : vérification échouée : {} attendu, {} trouvé", tr: "{name}: kiểm tra geçemedi: beklenen {}, bulunan {}", tw: "{name}：檢驗未通過：期望 {}，實際 {}", uk: "{name}: перевірка не пройшла: очікувалося {}, знайдено {}", m.sha.as_str(), got.as_str()));
     }
     Ok(path)
 }
 
 /// The unpack failure, in the installer's language.
 fn unpack_err(name: &str, e: impl std::fmt::Display) -> String {
-    tf!("распаковка {name}: {e}", "unpacking {name}: {e}", ja: "{name} を展開中: {e}", pt: "descompactando {name}: {e}", zh: "正在解压 {name}：{e}", es: "desempaquetando {name}: {e}", de: "{name} wird entpackt: {e}", fr: "décompression de {name} : {e}", tr: "çıkarılıyor {name}: {e}", tw: "正在解壓縮 {name}：{e}", uk: "розпакування {name}: {e}")
+    tf!("распаковка {name}: {e}", "unpacking {name}: {e}", ar: "فك ضغط {name}: {e}", ja: "{name} を展開中: {e}", pt: "descompactando {name}: {e}", zh: "正在解压 {name}：{e}", es: "desempaquetando {name}: {e}", de: "{name} wird entpackt: {e}", fr: "décompression de {name} : {e}", tr: "çıkarılıyor {name}: {e}", tw: "正在解壓縮 {name}：{e}", uk: "розпакування {name}: {e}")
 }
 
 /// The "where it came from" line for the development `payload\`.
 pub(crate) fn log_dev_source(name: &str, path: &Path) {
-    log(&tf!("{name}: из {}", "{name}: from {}", ja: "{name}: {} から", pt: "{name}: de {}", zh: "{name}：来自 {}", es: "{name}: desde {}", de: "{name}: aus {}", fr: "{name} : depuis {}", tr: "{name}: buradan {}", tw: "{name}：來自 {}", uk: "{name}: з {}", path.display()));
+    log(&tf!("{name}: из {}", "{name}: from {}", ar: "{name}: من {}", ja: "{name}: {} から", pt: "{name}: de {}", zh: "{name}：来自 {}", es: "{name}: desde {}", de: "{name}: aus {}", fr: "{name} : depuis {}", tr: "{name}: buradan {}", tw: "{name}：來自 {}", uk: "{name}: з {}", path.display()));
 }
 
 /// Unpacks one exe this build carries into `dst`: the embedded bytes, or the repository's `payload\` from a cargo
@@ -99,7 +99,7 @@ pub(crate) fn unpack_into(name: &str, dst: &Path) -> Result<(), String> {
         log_dev_source(name, &p);
         return fs::copy(&p, dst).map_err(|e| unpack_err(name, format!("{e} ({})", p.display())));
     }
-    Err(tf!("нет {name} в сборке", "{name} is missing from the build", ja: "{name} がビルドに含まれていません", pt: "{name} não está na compilação", zh: "构建中缺少 {name}", es: "falta {name} en la compilación", de: "{name} fehlt im Build", fr: "{name} est absent de la compilation", tr: "Derlemede {name} eksik", tw: "組建中缺少 {name}", uk: "{name} відсутній у збірці"))
+    Err(tf!("нет {name} в сборке", "{name} is missing from the build", ar: "{name} مفقود من الإصدار", ja: "{name} がビルドに含まれていません", pt: "{name} não está na compilação", zh: "构建中缺少 {name}", es: "falta {name} en la compilación", de: "{name} fehlt im Build", fr: "{name} est absent de la compilation", tr: "Derlemede {name} eksik", tw: "組建中缺少 {name}", uk: "{name} відсутній у збірці"))
 }
 
 /// The portable pack's own file for one exe: hash-checked, and already where the install puts it.
