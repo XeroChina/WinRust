@@ -2211,6 +2211,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "portable-launcher"
+version = "0.1.0"
+dependencies = [
+ "winrust-common",
+]
+
+[[package]]
 name = "ppmd-rust"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
