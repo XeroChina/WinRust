@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn non_portable_falls_back_to_system_paths() {
         // With no marker and no env var, the helpers return the original locations.
-        let _ = unsafe { std::env::remove_var("WINRUST_PORTABLE_DIR") };
+        unsafe { std::env::remove_var("WINRUST_PORTABLE_DIR") };
         let exe = std::env::current_exe().unwrap();
         let exe_dir = exe.parent().unwrap();
         for m in MARKERS {
