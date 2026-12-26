@@ -2,7 +2,7 @@
 use crate::{desk, zipx};
 use std::{
     collections::{HashMap, HashSet},
-    env, fs,
+    fs,
     io::{self, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
