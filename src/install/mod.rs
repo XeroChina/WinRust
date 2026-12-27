@@ -47,7 +47,7 @@ pub(crate) fn program_data() -> PathBuf {
 }
 
 mod installed;
-pub(crate) use installed::{is_installed, portable_installed, write_marker as write_portable_installed, remove_marker as remove_portable_installed, DEBLOAT, PHOTOVIEW, PURGE, RUST_EXPLORER, RUST_EXPLORER_APP, RUST_SEARCH, RUST_SETTINGS, RUST_SHORTCUTS, TOPBAR, WINTOOLS, WIZTREE};
+pub(crate) use installed::{is_installed, portable_installed, write_marker as write_portable_installed, remove_marker as remove_portable_installed, DEBLOAT, PHOTOVIEW, PURGE, RUST_EXPLORER_APP, RUST_SEARCH, RUST_SETTINGS, RUST_SHORTCUTS, TOPBAR, WINTOOLS, WIZTREE};
 
 /// Start Menu shortcut: search and the bar's Start panel list Start Menu shortcuts only.
 pub(crate) fn start_lnk(name: &str) -> PathBuf {
