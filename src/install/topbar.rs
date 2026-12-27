@@ -174,7 +174,11 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
         winrust_common::settings::ensure_explorer_shell(); // with rust-explorer still there, rs-shell keeps the session
     }
     if r.is_ok() {
-        let _ = fs::remove_dir_all(bar_dir()); // a failed restore keeps the exe, so the uninstall can be repeated
+        // In a portable pack the folder is the pack's own payload (packed_path reads from it): removing it
+        // would corrupt the pack, and a later install would fail with "the file is missing from the pack".
+        if !winrust_common::portable::is_portable() {
+            let _ = fs::remove_dir_all(bar_dir()); // a failed restore keeps the exe, so the uninstall can be repeated
+        }
     }
     cleaner_release(tm_dir().join("rtaskmgr-win32.exe").is_file());
     r

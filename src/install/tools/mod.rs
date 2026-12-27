@@ -103,11 +103,14 @@ pub(crate) fn tool_install(exe: &str, dir: &Path, lnk: Option<&str>) -> Result<(
 }
 
 /// Ends the tool and deletes its folder (one of our own, nothing else lives there). Whatever is still held after the retries
-/// is reported instead of left behind silently (#422).
+/// is reported instead of left behind silently (#422). In a portable pack the folder is the pack's own payload
+/// (packed_path reads from it): removing it would corrupt the pack, so only the shortcut and the process go.
 pub(crate) fn tool_remove(exe: &str, dir: &Path, lnk: Option<&str>) {
     if let Some(n) = lnk {
         let _ = fs::remove_file(start_lnk(n));
     }
     i18n::proc::kill_exe(&dir.join(exe));
-    soft(&dir.display().to_string(), retry(|| fs::remove_dir_all(dir)));
+    if !winrust_common::portable::is_portable() {
+        soft(&dir.display().to_string(), retry(|| fs::remove_dir_all(dir)));
+    }
 }

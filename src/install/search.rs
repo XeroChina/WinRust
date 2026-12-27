@@ -134,7 +134,11 @@ pub(crate) fn uninstall() -> Result<(), String> {
     start_wsearch();
     // run the unpacked copy: an exe cannot delete itself, so the installed one would leave its folder behind
     let files = with_payload(&["rs.exe"], |p| run(p.get("rs.exe").to_str().unwrap(), &["--uninstall"]));
-    let _ = fs::remove_dir_all(prog_dir());
+    // In a portable pack the folder is the pack's own payload (packed_path reads from it): removing it
+    // would corrupt the pack, and a later install would fail with "the file is missing from the pack".
+    if !winrust_common::portable::is_portable() {
+        let _ = fs::remove_dir_all(prog_dir());
+    }
     // what the text search remembered about the user's files (the registry backups next to it stay)
     if let Some(local) = user_local_appdata() {
         winrust_common::launch::as_user(|| fs::remove_file(local.join(r"rs-search\content.bin")));

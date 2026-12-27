@@ -286,6 +286,10 @@ pub(crate) fn rx_uninstall() -> Result<(), String> {
     if has_snapshot || saved_sid.is_some() {
         remove_snapshot?;
     }
-    let _ = fs::remove_dir_all(rx_dir());
+    // In a portable pack the folder is the pack's own payload (packed_path reads from it): removing it
+    // would corrupt the pack, and a later install would fail with "the file is missing from the pack".
+    if !winrust_common::portable::is_portable() {
+        let _ = fs::remove_dir_all(rx_dir());
+    }
     Ok(())
 }

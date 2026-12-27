@@ -43,7 +43,7 @@ pub(crate) fn tm_uninstall() -> Result<(), String> {
         let _ = run("taskkill", &["/f", "/im", "rtaskmgr-win32.exe"]);
         out(&exe.display().to_string(), &["--undo-speed"])?;
     }
-    let _ = fs::remove_file(tm_dir().join("debloat.exe"));
+    let _ = fs::remove_file(tm_dir().join("debloat.exe")); // In a portable pack this file is the pack's own payload: it returns with the next install.
     let _ = fs::remove_file(start_lnk("Task manager"));
     let _ = crate::task::delete("rtaskmgr");
     // registry first: with the exe gone, taskmgr.exe would not start at all. Only our value: the key may hold
@@ -82,6 +82,9 @@ pub(crate) fn purge_old_quarantine() {
 /// them back or free their space.
 pub(crate) fn cleaner_release(other_installed: bool) {
     let exe = tm_dir().join("rs-du.exe");
+    if winrust_common::portable::is_portable() {
+        return; // the pack's own payload: rs-du.exe stays for the next install, its quarantine keeps working
+    }
     let held = quarantined();
     if !other_installed && held.is_empty() {
         let _ = fs::remove_file(&exe);
