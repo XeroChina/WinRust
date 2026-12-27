@@ -46,6 +46,9 @@ pub(crate) fn program_data() -> PathBuf {
     PathBuf::from(winrust_common::launch::program_data_dir())
 }
 
+mod installed;
+pub(crate) use installed::{is_installed, portable_installed, write_marker as write_portable_installed, remove_marker as remove_portable_installed, DEBLOAT, PHOTOVIEW, PURGE, RUST_EXPLORER, RUST_EXPLORER_APP, RUST_SEARCH, RUST_SETTINGS, RUST_SHORTCUTS, TOPBAR, WINTOOLS, WIZTREE};
+
 /// Start Menu shortcut: search and the bar's Start panel list Start Menu shortcuts only.
 pub(crate) fn start_lnk(name: &str) -> PathBuf {
     program_data().join(format!(r"Microsoft\Windows\Start Menu\Programs\{name}.lnk"))
@@ -207,6 +210,7 @@ pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
         log(&format!("{}: {rollback}", p.name));
         return Err(format!("{e} ({rollback})"));
     }
+    write_portable_installed(p.name); // the portable mark of an installed plugin (a no-op outside a pack)
     updater_sync(); // first install: the WinRust-update task appears (a failure is a warning)
     let w = WARN.lock().unwrap().clone();
     log(&format!("{}: {} {}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено") }, w.join(" | ")));
@@ -220,6 +224,7 @@ pub(crate) fn uninstall_plugin(i: usize) -> Result<String, String> {
     WARN.lock().unwrap().clear();
     init_soft();
     uninst().inspect_err(|e| log(&tf!("{}: ОШИБКА удаления {e}", "{}: uninstall ERROR {e}", ar: "{}: خطأ في إلغاء التثبيت {e}", ja: "{}: アンインストール エラー {e}", pt: "{}: ERRO ao desinstalar {e}", zh: "{}：卸载错误 {e}", es: "{}: ERROR al desinstalar {e}", de: "{}: FEHLER bei der Deinstallation {e}", fr: "{} : ERREUR de désinstallation {e}", tr: "{}: kaldırma HATASI {e}", tw: "{}：解除安裝錯誤 {e}", uk: "{}: ПОМИЛКА видалення {e}", p.name)))?;
+    remove_portable_installed(p.name);
     updater_sync();
     let w = WARN.lock().unwrap().clone();
     log(&format!("{}: {} {}", p.name, t!("удалён", "removed", ar: "أُزيل", ja: "削除済み", pt: "removido", zh: "已移除", es: "quitado", de: "entfernt", fr: "supprimé", tr: "kaldırıldı", tw: "已移除", uk: "видалено"), w.join(" | ")));
@@ -229,6 +234,9 @@ pub(crate) fn uninstall_plugin(i: usize) -> Result<String, String> {
 
 /// Something of the plugin is still there although its main exe is gone (an antivirus took it): it must stay removable.
 pub(crate) fn leftovers(name: &str) -> bool {
+    if winrust_common::portable::is_portable() {
+        return portable_installed(name);
+    }
     let dir = match name {
         // its uninstall replays the journal; a folder alone proves nothing
         "rust-search" => return program_files().join(r"WinRust\journal\rust-search.txt").is_file(),

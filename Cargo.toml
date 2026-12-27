@@ -61,6 +61,10 @@ name = "install-put"
 path = "src/install/put.rs"
 
 [[test]]
+name = "install-installed"
+path = "src/install/installed.rs"
+
+[[test]]
 name = "install-payload"
 path = "src/install/payload.rs"
 

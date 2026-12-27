@@ -85,6 +85,12 @@ pub fn setup_dir() -> Option<PathBuf> {
     portable_root().map(|root| root.join("Data").join("setup"))
 }
 
+/// `<root>\Data\installed`: one marker file per installed plugin. In a portable pack the exes sit in
+/// `Program\` whether or not a plugin is installed, so the installed state is tracked here instead.
+pub fn installed_dir() -> Option<PathBuf> {
+    portable_root().map(|root| root.join("Data").join("installed"))
+}
+
 /// A WinRust program exe by its relative path below Program Files (`rust-explorer\rust-explorer.exe`):
 /// `<root>\Program\<rel>` in portable mode, `<ProgramFiles>\<rel>` otherwise. `Some` when the file exists.
 pub fn find_program(rel: &str) -> Option<PathBuf> {

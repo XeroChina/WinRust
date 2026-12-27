@@ -78,9 +78,11 @@ fn remove_dword((key, name): Dword<'_>) -> Result<(), String> {
 }
 
 pub(crate) fn rx_installed() -> bool {
-    // An interrupted or damaged installation can still have registry changes to undo.
-    rx_dir().join("rust-explorer.exe").is_file()
-        || !matches!(AUTO_RESTART_SHELL.load(trim_read), Ok(None))
+    // In a portable pack the exe is part of the pack even when the shell integration was never installed.
+    crate::install::is_installed(crate::install::RUST_EXPLORER, || {
+        // An interrupted or damaged installation can still have registry changes to undo.
+        rx_dir().join("rust-explorer.exe").is_file() || !matches!(AUTO_RESTART_SHELL.load(trim_read), Ok(None))
+    })
 }
 
 /// Installed programs that stop working once Explorer is replaced, as a note for the question before the install.
