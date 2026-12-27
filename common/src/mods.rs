@@ -102,12 +102,27 @@ pub fn safe_file(f: &str) -> bool {
     f.strip_suffix(".txt").or_else(|| f.strip_suffix(".rhai")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
+/// The proxy curl should use, or none: `http_proxy`/`https_proxy` (curl reads these itself, so the arguments
+/// stay empty) or the Windows system proxy (`ProxyServer` in the Internet Settings key), which curl ignores.
+/// raw.githubusercontent.com is unreachable without one on many networks, and the store dies there.
+fn curl_proxy_args() -> Vec<&'static str> {
+    const KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+    let enabled = crate::reg::get_dword(KEY, "ProxyEnable").is_some_and(|v| v != 0);
+    if enabled && let Some(server) = crate::reg::get_text(KEY, "ProxyServer").filter(|s| !s.is_empty()) {
+        // a bare "host:port" is http; "scheme=host:port;..." forms set per-scheme proxies, "socks=..." included.
+        // leaked on purpose: the calls are rare (a store refresh), and Command::new must outlive the strings.
+        let server = if server.contains(';') || server.contains('=') { server } else { format!("http://{server}") };
+        return vec!["--proxy", Box::leak(server.into_boxed_str())];
+    }
+    vec![]
+}
+
 /// A text file over HTTPS with the curl.exe that ships with Windows 10 1803+ (no window, 15 s at most).
 pub fn fetch(url: &str) -> Option<String> {
     use std::os::windows::process::CommandExt;
     let curl = PathBuf::from(std::env::var("SystemRoot").unwrap_or(r"C:\Windows".into())).join(r"System32\curl.exe");
     // -g: no {a,b} / [1-9] globbing; no redirects: both would reach hosts a mod did not declare
-    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "0", "--max-time", "15", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
+    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "0", "--max-time", "15", "--proto", "=https"]).args(curl_proxy_args()).arg(url).creation_flags(0x0800_0000).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
@@ -116,7 +131,7 @@ pub fn fetch(url: &str) -> Option<String> {
 pub fn fetch_bytes(url: &str) -> Option<Vec<u8>> {
     use std::os::windows::process::CommandExt;
     let curl = std::path::PathBuf::from(std::env::var("SystemRoot").unwrap_or(r"C:\Windows".into())).join(r"System32\curl.exe");
-    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "5", "--max-time", "120", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
+    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "5", "--max-time", "120", "--proto", "=https"]).args(curl_proxy_args()).arg(url).creation_flags(0x0800_0000).output().ok()?;
     o.status.success().then_some(o.stdout)
 }
 
