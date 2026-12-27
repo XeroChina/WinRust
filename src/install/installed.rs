@@ -92,7 +92,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "enabled in the dedicated CI red commit"]
     fn portable_state_uses_marker_instead_of_pack_exe_presence() {
         assert!(!portable_state(true, false, true));
         assert!(portable_state(true, true, false));
