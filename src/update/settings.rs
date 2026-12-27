@@ -62,7 +62,15 @@ pub(super) fn check(work: &Path, approved: Option<&str>) -> Result<String, Strin
 
 /// After install / uninstall: the task and the installer copy exist exactly while at least one plugin is installed. An
 /// antivirus can take the search's exe; its uninstall still needs the journal in home() to give Windows Search back.
+///
+/// A portable pack has none of this: `home()` is the pack root, `self_exe()` there is the user's `WinRust.exe`
+/// launcher (not an installer copy), and its updates are a fresh pack to unpack over the old one. Writing
+/// `WinRust.exe` here would overwrite the launcher with setup.exe, and the ARP entry / SYSTEM task do not belong
+/// to a pack that leaves no mark on the system.
 pub(crate) fn updater_sync() {
+    if winrust_common::portable::is_portable() {
+        return;
+    }
     if PLUGINS.iter().any(|p| (p.installed)()) || leftovers("rust-search") {
         soft(t!("автообновление не включено", "automatic updates were not enabled", ar: "لم تُفعّل التحديثات التلقائية", ja: "自動更新は有効になりませんでした", pt: "as atualizações automáticas não foram ativadas", zh: "未启用自动更新", es: "no se activaron las actualizaciones automáticas", de: "automatische Updates wurden nicht aktiviert", fr: "les mises à jour automatiques n’étaient pas activées", tr: "otomatik güncellemeler etkinleştirilmedi", tw: "未啟用自動更新", uk: "автооновлення не ввімкнено"), enable());
     } else {
@@ -95,6 +103,9 @@ pub(crate) fn set_notify_only(on: bool) -> Result<String, String> {
 
 /// Turns automatic updates on or off: persists `AutoUpdate` in HKLM and enables or disables the scheduled task.
 pub(crate) fn set_autoupdate(on: bool) -> Result<String, String> {
+    if winrust_common::portable::is_portable() {
+        return Err(t!("автообновление недоступно в portable-пакете: скачайте новый пакет целиком", "automatic updates are not available in a portable pack: download a new pack instead", ar: "التحديثات التلقائية غير متوفرة في الحزمة المحمولة: نزّل حزمة جديدة بدلاً من ذلك", ja: "ポータブル パックでは自動更新を利用できません: 新しいパックをダウンロードしてください", pt: "as atualizações automáticas não estão disponíveis num pacote portátil: baixe um novo pacote", zh: "便携包不支持自动更新：请下载新的便携包", es: "las actualizaciones automáticas no están disponibles en un paquete portátil: descarga un paquete nuevo", de: "Automatische Updates sind im portablen Paket nicht verfügbar: lade stattdessen ein neues Paket herunter", fr: "les mises à jour automatiques ne sont pas disponibles dans un pack portable : téléchargez un nouveau pack", tr: "taşınabilir pakette otomatik güncellemeler yok: bunun yerine yeni bir paket indirin", tw: "便攜包不支援自動更新：請下載新的便攜包", uk: "автооновлення недоступні в portable-пакеті: завантажте новий пакет"));
+    }
     if on && !i18n::install::RELEASES_FIT_CPU {
         return Err(i18n::install::no_release_for_cpu());
     }
@@ -122,6 +133,9 @@ pub(crate) fn set_autoupdate(on: bool) -> Result<String, String> {
 ///   `WinRust Updater.exe` from `source_exe` when missing or different, and ensures the `WinRust Updater`
 ///   Start Menu shortcut exists.
 pub(crate) fn sync_updater_presence(source_exe: &Path) {
+    if winrust_common::portable::is_portable() {
+        return; // no standalone updater, no Start Menu shortcut: the pack's launcher runs everything
+    }
     let upd_exe = i18n::install::updater_exe();
     let lnk = start_lnk(UPDATER_LNK);
     if i18n::install::settings_installed() {
@@ -166,6 +180,9 @@ pub(super) fn register_watch_task() -> Result<(), String> {
 }
 
 pub(super) fn enable() -> Result<(), String> {
+    if winrust_common::portable::is_portable() {
+        return Ok(()); // the pack owns WinRust.exe (the launcher); an installer copy and the task would corrupt it
+    }
     let me = env::current_exe().map_err(|e| e.to_string())?;
     fs::create_dir_all(home()).map_err(|e| e.to_string())?;
     let same = me.canonicalize().ok().zip(self_exe().canonicalize().ok()).is_some_and(|(a, b)| a == b);
