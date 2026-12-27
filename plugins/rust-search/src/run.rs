@@ -72,6 +72,17 @@ pub fn expand(s: &str) -> String {
     out + rest
 }
 
+/// Expands a mod command's environment variables. In a portable pack `%ProgramFiles%` points at the pack's
+/// own `Program\`: mods installed by WinRust reference exes there (`%ProgramFiles%\topbar\rusty-lyrics.exe`),
+/// and the real Program Files has none of them.
+pub fn expand_mod(s: &str) -> String {
+    if !winrust_common::portable::is_portable() {
+        return expand(s);
+    }
+    let pack = winrust_common::portable::program_dir().to_string_lossy().into_owned();
+    expand(&s.replace("%ProgramFiles%", &pack))
+}
+
 fn history_file() -> Option<PathBuf> {
     // per user (it is what this person typed), not the shared ProgramData
     Some(winrust_common::portable::local_file("WinRust", "run-history.txt"))
@@ -270,6 +281,15 @@ mod tests {
         unsafe { std::env::set_var("RS_RUN_T", "X") };
         assert_eq!(expand("%RS_RUN_T%\\a"), "X\\a");
         assert_eq!(expand("100% %NO_SUCH_VAR_Q% %"), "100% %NO_SUCH_VAR_Q% %");
+    }
+
+    #[test]
+    fn expand_mod_matches_plain_expansion_outside_a_pack() {
+        // no pack here: the mod expansion is exactly the plain one
+        unsafe { std::env::set_var("RS_RUN_T2", "Y") };
+        for s in ["%RS_RUN_T2%\\a", r"%ProgramFiles%\topbar\rusty-lyrics.exe", "100% x"] {
+            assert_eq!(expand_mod(s), expand(s));
+        }
     }
 
     #[test]

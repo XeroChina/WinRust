@@ -117,9 +117,10 @@ pub(crate) unsafe fn run_startups(mods: &[winrust_common::mods::Mod]) {
 }
 
 /// A mod's command: a script mod's closure (on a worker thread, so a slow script never freezes the card), else a command line.
+/// Mod commands expand %ProgramFiles% to the pack's Program\ in portable mode (see run::expand_mod).
 pub(crate) unsafe fn run_mod_cmd(cmd: &str) {
     let Some(rest) = cmd.strip_prefix(quick::SCRIPT) else {
-        let (file, args) = command_parts(cmd);
+        let (file, args) = command_parts(&crate::run::expand_mod(cmd));
         start_cmd(file, args, false, None);
         return;
     };
