@@ -95,11 +95,22 @@ fn widget_install(src: &Path) {
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
-    with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"], |p| {
+    // view-bar-spotify.exe is not a pack payload (it lives in the user's profile, see pack-portable.ps1):
+    // a portable install has no hash-checked source for it, so the need list omits it there and the widget is skipped.
+    let portable = winrust_common::portable::is_portable();
+    let mut need = vec!["topbar.exe", "rs-du.exe", "reshell.exe", "oxid-settings.exe", "view-bar-spotify.exe", "rusty-lyrics.exe"];
+    if portable {
+        need.retain(|n| *n != "view-bar-spotify.exe");
+    }
+    with_payload(&need, |p| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);
         put(&p.get("oxid-settings.exe"), &bar_dir().join("oxid-settings.exe"))?;
-        widget_install(&p.get("view-bar-spotify.exe"));
+        if !portable {
+            widget_install(&p.get("view-bar-spotify.exe"));
+        } else {
+            soft("view-bar-spotify", Err(t!("Spotify 小组件不在便携包中：请使用系统安装器安装", "the Spotify widget is not part of the portable pack: use the system installer for it", ar: "أداة Spotify ليست في الحزمة المحمولة: استخدم المثبت النظام لتثبيتها", ja: "Spotify ウィジェットはポータブル パックに含まれません: システム インストーラーを使ってください", pt: "o widget do Spotify não faz parte do pacote portátil: use o instalador do sistema para ele", zh: "Spotify 小组件不在便携包中：请使用系统安装器安装", es: "el widget de Spotify no está en el paquete portátil: usa el instalador del sistema para instalarlo", de: "Das Spotify-Widget ist nicht im portablen Paket: verwende den Systeminstaller dafür", fr: "le widget Spotify ne fait pas partie du pack portable : utilisez l’installateur système pour l’obtenir", tr: "Spotify widget'ı taşınabilir pakette yok: sistem yükleyicisini kullanın", tw: "Spotify 小工具不在便攜包中：請使用系統安裝器安裝", uk: "віджет Spotify не входить у portable-пакет: використайте системний інсталятор").to_string()));
+        }
         let dst = bar_dir().join("topbar.exe");
         let _ = run("taskkill", &["/f", "/im", "topbar.exe"]);
         put(&p.get("topbar.exe"), &dst)?;
