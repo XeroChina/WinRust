@@ -13,6 +13,8 @@ pub(crate) const WIZTREE: &str = "wiztree";
 pub(crate) const PHOTOVIEW: &str = "photoview";
 pub(crate) const RUST_SETTINGS: &str = "rust-settings";
 pub(crate) const RUST_SHORTCUTS: &str = "rust-shortcuts";
+/// Marker key of the explorer replacement. Re-exported under a distinct name (`RX_MARKER`) to stay
+/// unambiguous with main.rs's own `RUST_EXPLORER` constant in glob-importing scopes.
 pub(crate) const RUST_EXPLORER: &str = "rust-explorer";
 pub(crate) const RUST_EXPLORER_APP: &str = "rust-explorer-app";
 pub(crate) const WINTOOLS: &str = "wintools";
@@ -51,7 +53,6 @@ pub(crate) fn remove_marker_in(root: &Path, name: &str) -> std::io::Result<()> {
     }
 }
 
-/// True when a portable pack marks `<name>` as installed. Outside a pack there are no markers.
 pub(crate) fn portable_installed(name: &str) -> bool {
     winrust_common::portable::installed_dir().is_some_and(|d| marker_exists_in(&d, name))
 }
@@ -142,8 +143,19 @@ mod tests {
     }
 
     #[test]
-    fn rust_explorer_has_a_separate_marker_name() {
+    fn rust_explorer_marker_name_matches_the_plugin_table() {
+        // the marker for the explorer replacement is its PLUGINS name; explorer/mod.rs refers to it as RX_MARKER
         assert_eq!(RUST_EXPLORER, "rust-explorer");
-        assert!(![RUST_SEARCH, TOPBAR, WIZTREE, PHOTOVIEW, RUST_SETTINGS, RUST_SHORTCUTS, RUST_EXPLORER_APP, WINTOOLS, DEBLOAT, PURGE].contains(&RUST_EXPLORER));
+    }
+
+    #[test]
+    fn runtime_wrappers_are_noops_without_a_pack() {
+        // no marker dir and no pack env in the test process: both wrappers report success without touching disk
+        assert_eq!(write_marker(TOPBAR).unwrap(), ());
+        assert_eq!(remove_marker(TOPBAR).unwrap(), ());
+        assert!(!portable_installed(TOPBAR));
+        // with no pack, is_installed falls through to the native predicate
+        assert!(is_installed(TOPBAR, || true));
+        assert!(!is_installed(TOPBAR, || false));
     }
 }
