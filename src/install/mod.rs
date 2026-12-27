@@ -47,7 +47,7 @@ pub(crate) fn program_data() -> PathBuf {
 }
 
 mod installed;
-pub(crate) use installed::{is_installed, portable_installed, write_marker as write_portable_installed, remove_marker as remove_portable_installed, DEBLOAT, PHOTOVIEW, PURGE, RUST_EXPLORER as RX_MARKER, RUST_EXPLORER_APP, RUST_SEARCH, RUST_SETTINGS, RUST_SHORTCUTS, TOPBAR, WINTOOLS, WIZTREE};
+pub(crate) use installed::{is_installed, portable_installed, write_marker, remove_marker, DEBLOAT, PHOTOVIEW, PURGE, RUST_EXPLORER as RX_MARKER, RUST_EXPLORER_APP, RUST_SEARCH, RUST_SETTINGS, RUST_SHORTCUTS, TOPBAR, WINTOOLS, WIZTREE};
 
 /// Start Menu shortcut: search and the bar's Start panel list Start Menu shortcuts only.
 pub(crate) fn start_lnk(name: &str) -> PathBuf {
@@ -210,7 +210,22 @@ pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
         log(&format!("{}: {rollback}", p.name));
         return Err(format!("{e} ({rollback})"));
     }
-    let _ = write_portable_installed(p.name); // the portable mark of an installed plugin (a no-op outside a pack)
+    // In a portable pack the marker decides whether the integration is visible. A first install whose
+    // marker cannot be written rolls back, or the session would be integrated while the UI says otherwise.
+    if winrust_common::portable::is_portable() {
+        if let Err(marker_err) = write_marker(p.name) {
+            log(&format!("{}: installed marker: {marker_err}", p.name));
+            if was {
+                return Err(format!("{marker_err}"));
+            }
+            let rollback = match uninst() {
+                Ok(()) => t!("автоматический откат завершён", "automatic rollback completed", ar: "اكتمل التراجع التلقائي", ja: "自動ロールバックが完了しました", pt: "reversão automática concluída", zh: "自动回滚已完成", es: "reversión automática completada", de: "automatisches Zurücksetzen abgeschlossen", fr: "la restauration automatique est terminée", tr: "otomatik geri yüklersin diye halletik", tw: "自動復原已完成", uk: "автоматичний відкат завершено").to_string(),
+                Err(u) => tf!("ошибка автоматического отката: {u}", "automatic rollback failed: {u}", ar: "فشل التراجع التلقائي: {u}", ja: "自動ロールバックに失敗しました: {u}", pt: "a reversão automática falhou: {u}", zh: "自动回滚失败：{u}", es: "falló la reversión automática: {u}", de: "automatisches Zurücksetzen fehlgeschlagen: {u}", fr: "échec de la restauration automatique : {u}", tr: "otomatik yüklersin diye yapacaktık hata aldık: {u}", tw: "自動復原失敗：{u}", uk: "помилка автоматичного відкату: {u}"),
+            };
+            log(&format!("{}: {rollback}", p.name));
+            return Err(format!("installed marker: {marker_err} ({rollback})"));
+        }
+    }
     updater_sync(); // first install: the WinRust-update task appears (a failure is a warning)
     let w = WARN.lock().unwrap().clone();
     log(&format!("{}: {} {}", p.name, if was { t!("обновлён", "updated", ar: "محدّث", ja: "更新済み", pt: "atualizado", zh: "已更新", es: "actualizado", de: "aktualisiert", fr: "mis à jour", tr: "güncellendi", tw: "已更新", uk: "оновлено") } else { t!("установлен", "installed", ar: "مثبّت", ja: "インストール済み", pt: "instalado", zh: "已安装", es: "instalado", de: "installiert", fr: "installé", tr: "yüklendi", tw: "已安裝", uk: "установлено") }, w.join(" | ")));
@@ -224,7 +239,8 @@ pub(crate) fn uninstall_plugin(i: usize) -> Result<String, String> {
     WARN.lock().unwrap().clear();
     init_soft();
     uninst().inspect_err(|e| log(&tf!("{}: ОШИБКА удаления {e}", "{}: uninstall ERROR {e}", ar: "{}: خطأ في إلغاء التثبيت {e}", ja: "{}: アンインストール エラー {e}", pt: "{}: ERRO ao desinstalar {e}", zh: "{}：卸载错误 {e}", es: "{}: ERROR al desinstalar {e}", de: "{}: FEHLER bei der Deinstallation {e}", fr: "{} : ERREUR de désinstallation {e}", tr: "{}: kaldırma HATASI {e}", tw: "{}：解除安裝錯誤 {e}", uk: "{}: ПОМИЛКА видалення {e}", p.name)))?;
-    let _ = remove_portable_installed(p.name);
+    // a failed uninstall keeps its marker (the inspect above returns early); only a completed one clears it
+    remove_marker(p.name).map_err(|e| format!("{}: installed marker: {e}", p.name))?;
     updater_sync();
     let w = WARN.lock().unwrap().clone();
     log(&format!("{}: {} {}", p.name, t!("удалён", "removed", ar: "أُزيل", ja: "削除済み", pt: "removido", zh: "已移除", es: "quitado", de: "entfernt", fr: "supprimé", tr: "kaldırıldı", tw: "已移除", uk: "видалено"), w.join(" | ")));
@@ -235,7 +251,8 @@ pub(crate) fn uninstall_plugin(i: usize) -> Result<String, String> {
 /// Something of the plugin is still there although its main exe is gone (an antivirus took it): it must stay removable.
 pub(crate) fn leftovers(name: &str) -> bool {
     if winrust_common::portable::is_portable() {
-        return portable_installed(name);
+        // the search's uninstall replays its journal wherever it lives: without it Windows Search stays broken
+        return portable_installed(name) || name == "rust-search" && program_files().join(r"WinRust\journal\rust-search.txt").is_file();
     }
     let dir = match name {
         // its uninstall replays the journal; a folder alone proves nothing

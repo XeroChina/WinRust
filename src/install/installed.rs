@@ -21,9 +21,9 @@ pub(crate) const WINTOOLS: &str = "wintools";
 pub(crate) const DEBLOAT: &str = "debloat";
 pub(crate) const PURGE: &str = "purge";
 
-/// Resolve portable marker state. Temporary red-phase implementation retains the native state until regression tests are enabled.
-pub(crate) fn portable_state(_portable: bool, _marker_exists: bool, native_installed: bool) -> bool {
-    native_installed
+/// Portable marker state wins over the native file check; native installs keep their existing predicate.
+pub(crate) fn portable_state(portable: bool, marker_exists: bool, native_installed: bool) -> bool {
+    if portable { marker_exists } else { native_installed }
 }
 
 pub(crate) fn marker_path(root: &Path, name: &str) -> PathBuf {
