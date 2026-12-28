@@ -244,7 +244,7 @@ pub(super) unsafe fn ask(path: &str) {
             return;
         }
         let query = desktop_query(path);
-        let opened = crate::launch::winrust_settings().is_some_and(|exe| {
+        let opened = crate::winrust_settings().is_some_and(|exe| {
             AllowSetForegroundWindow(u32::MAX);
             if query.is_empty() {
                 winrust_common::launch::executable_args(&exe, &["apps"])
