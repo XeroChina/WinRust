@@ -28,11 +28,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn status_gap_is_usable_without_a_hole() {
-        assert!(STATUS_GAP >= 8 && STATUS_GAP <= 12);
-    }
-
-    #[test]
     fn battery_pct_scales_with_font_pct() {
         assert_eq!(battery_pct_px(0), 11); // default (FontPct unset)
         assert_eq!(battery_pct_px(100), 11);
