@@ -195,7 +195,6 @@ fn plan(od: bool, edge: bool, all: bool) {
 }
 
 fn apply(od: bool, edge: bool, all: bool) -> Result<(), String> {
-D
     let dir = winrust_common::portable::config_dir().unwrap_or_else(log_dir);
     fs::create_dir_all(&dir).map_err(|e| tf!("{0}: {1} (нужны права администратора)", "{0}: {1} (run as admin)", ar: "{0}: {1} (شغّله كمسؤول)", ja: "{0}: {1} (管理者として実行してください)", pt: "{0}: {1} (execute como admin)", zh: "{0}: {1}（请以管理员身份运行）", es: "{0}: {1} (ejecuta como administrador)", de: "{0}: {1} (als Administrator ausführen)", fr: "{0} : {1} (exécutez en tant qu’administrateur)", tr: "{0}: {1} (yönetici olarak aç)", tw: "{0}: {1}（請以系統管理員身分執行）", uk: "{0}: {1} (потрібні права адміністратора)", pl: "{0}: {1} (uruchom jako administrator)", dir.display(), e))?;
 
