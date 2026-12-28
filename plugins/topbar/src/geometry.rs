@@ -190,7 +190,7 @@ pub(super) fn sys_w() -> i32 {
     if mac_dock() {
         return unsafe { mac::status().0.w }; // the Oxid dock lays the group out by its symbols' ink
     }
-    let devs = if vert() { 0 } else { SYS_DEV * devbat::list().len() as i32 }; // the side bar is too narrow for them
+    let devs = if vert() { 0 } else { crate::system_slots::device_slots(devbat::list().len()) }; // the side bar is too narrow for them
     let pill = net_slot() + vol_slot() + devs + if BAT.get().0 >= 0 { SYS_BAT } else { 0 };
     sc(lang_slot() + if pill > 0 { pill + SYS_END } else { 0 })
 }
