@@ -2,7 +2,8 @@
 //! live, and show their items as icons or as a list with an icon-size setting. Sheets of items hide their names from
 //! the open desktop (the listing asks `fenced_names`); a folder sheet only shows what the folder holds. Everything
 //! lives here; the upstream files keep three hooks: the background menu's "New fence", the listing filter and the
-//! startup call that shows the saved fences. State persists in %APPDATA%\WinRust\fences.txt.
+//! startup call that shows the saved fences. State persists in `%APPDATA%\WinRust\fences.txt`, the portable pack's
+//! `Data\user` in portable mode.
 
 use super::*;
 use crate::ui::{sc, ui_face};
@@ -117,8 +118,7 @@ pub(super) fn start_hang_watchdog(chrome: isize) {
             trace(&format!("UI THREAD UNRESPONSIVE >1.5s (probe #{})", dumped + 1));
             if dumped >= 3 { continue; } // three dumps per instance are plenty
             dumped += 1;
-            let Some(dir) = env::var_os("APPDATA") else { continue };
-            let path = PathBuf::from(dir).join(format!(r"WinRust\selfhang-{}.dmp", dumped));
+            let path = winrust_common::portable::user_file(format!("selfhang-{dumped}.dmp"));
             use windows::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAG_WRITE_THROUGH};
             let hfile = CreateFileW(windows::core::PCWSTR(w(&path.to_string_lossy()).as_ptr()), 0x40000000, windows::Win32::Storage::FileSystem::FILE_SHARE_READ, None, windows::Win32::Storage::FileSystem::CREATE_ALWAYS, FILE_FLAG_WRITE_THROUGH, None);
             match hfile {
@@ -137,15 +137,14 @@ pub(super) fn start_hang_watchdog(chrome: isize) {
     });
 }
 
-/// Crash/diagnosis trace for the fence windows: one line per tracked event into %APPDATA%\WinRust\fence-trace.log.
+/// Crash/diagnosis trace for the fence windows: one line per tracked event into the crash log
+/// (`%APPDATA%\WinRust\fence-trace.log` normally, the portable pack's `Data\user` in portable mode).
 pub(crate) fn trace(msg: &str) {
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let line = format!("{ms} {msg}\n");
-    if let Some(dir) = env::var_os("APPDATA") {
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(PathBuf::from(dir).join(r"WinRust\fence-trace.log")) {
-            use std::io::Write as _;
-            let _ = f.write_all(line.as_bytes());
-        }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(winrust_common::portable::user_file("fence-trace.log")) {
+        use std::io::Write as _;
+        let _ = f.write_all(line.as_bytes());
     }
 }
 // a title-bar move or an edge resize in progress: (fence window, mode, start point, start rect)

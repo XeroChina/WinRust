@@ -56,13 +56,14 @@ fn ensure_log_dir(dir: &Path) -> Option<PathBuf> {
 }
 
 fn prepare_log_dir() -> Option<PathBuf> {
-    let appdata = std::env::var_os("APPDATA")?;
-    ensure_log_dir(&PathBuf::from(appdata).join("WinRust"))
+    let dir = winrust_common::portable::user_dir()
+        .or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("WinRust")))?;
+    ensure_log_dir(&dir)
 }
 
 /// Installs the panic and native-crash breadcrumb hooks. Call once at the start of `main`.
 pub(super) fn install() {
-    // Prepare `%APPDATA%\WinRust` first, including on a fresh profile where the application directory does not exist
+    // Prepare the log directory first, including on a fresh profile where the application directory does not exist
     // yet. If it cannot be prepared, the panic hook stays a no-op for the file and the native filter is not registered.
     let log_dir = prepare_log_dir();
     let panic_log = log_dir.as_ref().map(|dir| dir.join("panic.log"));
@@ -77,9 +78,7 @@ pub(super) fn install() {
         use std::io::Write as _;
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) { let _ = f.write_all(line.as_bytes()); }
         // Keep the shared crash log added with the upstream merge as well as the custom detailed breadcrumb.
-        if let Some(base) = std::env::var_os("LOCALAPPDATA") {
-            winrust_common::crash::record(&Path::new(&base).join("WinRust").join("rust-explorer-crash.log"), info);
-        }
+        winrust_common::crash::record(&winrust_common::portable::local_file("WinRust", "rust-explorer-crash.log"), info);
     }));
     // native crashes (access violations in unsafe code) skip the Rust panic hook: record code + address relative to
     // this exe, then keep the normal crash flow

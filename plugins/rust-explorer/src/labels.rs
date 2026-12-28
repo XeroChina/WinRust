@@ -34,7 +34,7 @@ pub(crate) fn favorites_label() -> &'static str {
     t!("Избранное", "Favorites", ar: "المفضلة", ja: "お気に入り", pt: "Favoritos", zh: "收藏", es: "Favoritos", de: "Favoriten", fr: "Favoris", tr: "Sık kullanılanlar", tw: "我的最愛", ko: "즐겨찾기", uk: "Вибране")
 }
 
-fn file() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"WinRust\folder-labels.txt") }
+fn file() -> PathBuf { winrust_common::portable::user_file("folder-labels.txt") }
 
 fn parse(text: &str) -> Vec<Label> {
     let mut v: Vec<Label> = Vec::new();

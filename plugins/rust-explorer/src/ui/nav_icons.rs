@@ -18,7 +18,12 @@ static FOUND: Mutex<Option<HashMap<PathBuf, Found>>> = Mutex::new(None);
 /// A row's icon (-1: not read yet, or the shell has none) and whether it was asked for since the rows were read.
 struct Found { icon: i32, asked: bool }
 
-fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
+fn dir() -> PathBuf {
+    winrust_common::portable::user_dir().map_or_else(
+        || PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer"),
+        |d| d.join("rust-explorer"),
+    )
+}
 
 fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
 
