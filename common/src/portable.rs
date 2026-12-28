@@ -20,9 +20,9 @@
 //! ```
 //!
 //! Detection looks for the marker in the exe's own folder (the launcher at the
-//! root) and in its parent (a program inside `Program\`). `WINRUST_PORTABLE_DIR`
-//! points at the root directly, for tests and for a launcher that wants to name
-//! a specific pack.
+//! root), up to two parents above it (a program in `Program\<name>\`), or
+//! `WINRUST_PORTABLE_DIR` pointing at the root directly, for tests and for a
+//! launcher that wants to name a specific pack.
 
 use std::path::{Path, PathBuf};
 
@@ -36,22 +36,19 @@ pub fn is_portable() -> bool {
 
 /// The root folder of a portable pack, or `None` when not portable.
 ///
-/// Checked in order: the exe's own directory, its parent, then `WINRUST_PORTABLE_DIR`.
+/// Checked in order: the exe's own directory and up to two parents (a program in `Program\<name>\` sits two
+/// levels below the pack root), then `WINRUST_PORTABLE_DIR`.
 pub fn portable_root() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let exe_dir = exe.parent()?;
-    for dir in [Some(exe_dir), exe_dir.parent().filter(|p| !p.as_os_str().is_empty())].into_iter().flatten() {
-        if MARKERS.iter().any(|m| dir.join(m).is_file()) {
-            return Some(dir.to_path_buf());
-        }
-    }
-    if let Some(dir) = std::env::var_os("WINRUST_PORTABLE_DIR") {
-        let dir = PathBuf::from(dir);
-        if MARKERS.iter().any(|m| dir.join(m).is_file()) {
-            return Some(dir);
-        }
-    }
-    None
+    find_root(exe_dir).or_else(|| {
+        let dir = PathBuf::from(std::env::var_os("WINRUST_PORTABLE_DIR")?);
+        MARKERS.iter().any(|m| dir.join(m).is_file()).then_some(dir)
+    })
+}
+
+fn find_root(start: &Path) -> Option<PathBuf> {
+    start.ancestors().take(3).find(|dir| MARKERS.iter().any(|m| dir.join(m).is_file())).map(Path::to_path_buf)
 }
 
 /// The folder holding the WinRust exes: `<root>\Program` in portable mode, the
@@ -196,6 +193,19 @@ mod tests {
     fn marker_names_are_recognized() {
         assert!(MARKERS.contains(&"portable"));
         assert!(MARKERS.contains(&"portable.txt"));
+    }
+
+    #[test]
+    fn root_is_found_from_a_program_in_program_subfolder() {
+        let root = std::env::temp_dir().join(format!("winrust-portable-root-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let deep = root.join(r"Program\topbar");
+        std::fs::create_dir_all(&deep).unwrap();
+        assert_eq!(find_root(&deep), None);
+        std::fs::write(root.join("portable"), b"").unwrap();
+        assert_eq!(find_root(&deep), Some(root.clone()));
+        assert_eq!(find_root(&root), Some(root.clone()));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

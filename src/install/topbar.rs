@@ -20,6 +20,11 @@ pub(crate) fn user_roaming_appdata() -> Option<PathBuf> {
     winrust_common::launch::user_profile().map(|p| p.join(r"AppData\Roaming"))
 }
 
+/// The mods folder of the signed-in user: `<root>\Data\user\mods` in a portable pack, `%APPDATA%\WinRust\mods` otherwise.
+fn mods_dir() -> Option<PathBuf> {
+    winrust_common::portable::user_dir().map(|d| d.join("mods")).or_else(|| user_roaming_appdata().map(|d| d.join(r"WinRust\mods")))
+}
+
 pub(crate) const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
 // topbar.cfg next to topbar.exe (the bar re-reads it every few seconds). Missing file = OneDrive hidden.
@@ -71,7 +76,7 @@ fn lyrics_install(payload: &Payload) {
     let exe = bar_dir().join("rusty-lyrics.exe");
     let _ = run("taskkill", &["/f", "/im", "rusty-lyrics.exe"]);
     soft("rusty-lyrics", put(&payload.get("rusty-lyrics.exe"), &exe));
-    if user_roaming_appdata().is_some_and(|d| winrust_common::launch::as_user(|| lyrics::add(&d.join(r"WinRust\mods"))) == Some(true)) {
+    if mods_dir().is_some_and(|m| winrust_common::launch::as_user(|| lyrics::add(&m)) == Some(true)) {
         let _ = winrust_common::launch::program(&exe.to_string_lossy());
     }
 }
@@ -82,7 +87,7 @@ fn widget_install(src: &Path) {
     let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]);
     let placed = winrust_common::launch::as_user(|| {
         let _ = fs::create_dir_all(exe.parent().unwrap());
-        let mods = ra.join(r"WinRust\mods");
+        let mods = mods_dir().unwrap_or_else(|| ra.join(r"WinRust\mods"));
         let _ = fs::create_dir_all(&mods);
         let _ = fs::write(mods.join("view-bar-spotify.txt"), include_str!("../../mods/view-bar-spotify.txt"));
         let wa = la.join(r"Microsoft\WindowsApps");
@@ -169,7 +174,8 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
     let _ = run("taskkill", &["/f", "/im", "view-bar-spotify.exe"]);
     if let (Some(exe), Some(la), Some(ra)) = (vbs_exe(), user_local_appdata(), user_roaming_appdata()) {
         winrust_common::launch::as_user(|| {
-            lyrics::remove(&ra.join(r"WinRust\mods"));
+            let mods = mods_dir().unwrap_or_else(|| ra.join(r"WinRust\mods"));
+            lyrics::remove(&mods);
             let dir = exe.parent().unwrap();
             if super::owned::plain_dir(dir) == Ok(true) {
                 let mut files = crate::update::target_files(&exe);
@@ -178,7 +184,7 @@ pub(crate) fn bar_uninstall() -> Result<(), String> {
                 }
                 let _ = super::owned::remove(dir, &files);
             }
-            let _ = fs::remove_file(ra.join(r"WinRust\mods\view-bar-spotify.txt"));
+            let _ = fs::remove_file(mods.join("view-bar-spotify.txt"));
             let _ = fs::remove_file(la.join(r"Microsoft\WindowsApps\viewbar.cmd"));
         });
     }
