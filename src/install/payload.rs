@@ -91,6 +91,11 @@ impl Payload {
     pub(crate) fn get(&self, name: &str) -> PathBuf {
         self.files.iter().find(|(n, _)| *n == name).map(|(_, p)| p.clone()).unwrap_or_else(|| PathBuf::from(name))
     }
+
+    /// The folder the payload's files sit in (or were unpacked to): for callers that write their own files next to it.
+    pub(crate) fn dir(&self) -> PathBuf {
+        self.files.first().and_then(|(_, p)| p.parent().map(|d| d.to_path_buf())).unwrap_or_default()
+    }
 }
 
 #[cfg(test)]
