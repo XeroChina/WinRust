@@ -111,8 +111,9 @@ pub fn screen_stamp(key: &str) -> (Option<PathBuf>, Option<SystemTime>) {
 }
 
 /// The screens with a picture of their own: `monitor key<TAB>file`, one per line.
+/// `%APPDATA%\WinRust\wallpaper-screens.txt` normally, the portable pack's `Data\user` in portable mode.
 fn screens_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join(r"WinRust\wallpaper-screens.txt"))
+    crate::portable::user_file("wallpaper-screens.txt")
 }
 
 fn parse_screens(s: &str) -> Vec<(String, PathBuf)> {

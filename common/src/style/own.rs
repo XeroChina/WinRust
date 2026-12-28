@@ -35,9 +35,10 @@ impl OwnStyle {
     }
 }
 
-/// %APPDATA%\WinRust\tools-style.txt: the look of Notepad and the other wintools, picked in rust-settings (#2698).
+/// The saved look of the tools, the shared one until the user picks another.
+/// `%APPDATA%\WinRust\tools-style.txt` normally, the portable pack's `Data\user` in portable mode (#portable).
 fn tools_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").filter(|a| !a.is_empty()).map(|a| PathBuf::from(a).join(r"WinRust\tools-style.txt"))
+    crate::portable::user_file("tools-style.txt")
 }
 
 /// The saved look of the tools, the shared one until the user picks another.
