@@ -12,7 +12,7 @@ pub(crate) const DEVICE_SLOT: i32 = 54;
 
 /// Device slot layout: glyph at x, percentage starts after the glyph + gap.
 pub(crate) fn device_slots(device_count: usize) -> i32 {
-    0
+    device_count as i32 * DEVICE_SLOT
 }
 
 #[cfg(test)]
