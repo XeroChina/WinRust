@@ -11,7 +11,7 @@ pub(crate) fn layout_with_inset(w: i32, inset: i32) -> Layout {
         let g = mac::group_gap(); // the pieces of the right group stand apart
         let clock = (w - pad - clock_w(), w - pad);
         let bell = if mac::bell_w() > 0 { mac::bell_w() + g } else { 0 }; // the bell stands between them and the clock
-        let power = (clock.0 - g - bell - sc(32) * power_keys().len() as i32, clock.0 - g - bell);
+        let power = (clock.0 - g - bell - sc(power_cell()) * power_keys().len() as i32, clock.0 - g - bell);
         let sys = (power.0 - sys_w(), power.0);
         let wid = (sys.0 - g - widgets::width() - argus::width(), sys.0 - g);
         let apps = (wid.0 - sc(24) * tray_count() as i32, wid.0);
@@ -33,9 +33,9 @@ pub(crate) fn layout_with_inset(w: i32, inset: i32) -> Layout {
     let power = if power_keys().is_empty() {
         (clock.0, clock.0)
     } else {
-        (clock.0 - sc(4) - sc(32) * power_keys().len() as i32, clock.0 - sc(4))
+        (clock.0 - sc(power_cell()) * power_keys().len() as i32, clock.0)
     };
-    let sys = (power.0 - sc(4) - sys_w(), power.0 - sc(4));
+    let sys = (power.0 - sys_w(), power.0);
     let wid = (sys.0 - widgets::width() - argus::width(), sys.0);
     let apps = (wid.0 - sc(24) * tray_count() as i32, wid.0);
     let sl = i18n::style::start_left();
@@ -160,7 +160,7 @@ pub(crate) unsafe fn hit(hwnd: HWND, x: i32, y: i32) -> i32 {
         return CLOCK;
     }
     if x >= l.power.0 {
-        return power_keys().get(((x - l.power.0) / sc(32).max(1)) as usize).copied().unwrap_or(NONE);
+        return power_keys().get(((x - l.power.0) / sc(power_cell()).max(1)) as usize).copied().unwrap_or(NONE);
     }
     if x >= l.sys.0 {
         let d = x - l.sys.0;

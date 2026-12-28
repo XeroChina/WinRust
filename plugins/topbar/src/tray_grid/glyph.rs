@@ -39,8 +39,10 @@ pub(crate) fn invalidate() {
 
 fn pct_logical_width() -> i32 {
     let scale = display_scale().max(0.5);
-    let fonts = unsafe { bar_fonts() };
-    let key = crate::FONTS.get()[0].1 ^ key_of(scale.to_bits());
+    // Measured with the battery percentage's own font: that is the font paint uses for "78%", so the slot
+    // holds the text without a hole after it.
+    let font = unsafe { crate::paint::bar_fonts_battery() };
+    let key = key_of((font as usize, scale.to_bits()));
     let (cached_key, cached_w) = PCT_CACHE.get();
     if cached_key == key && cached_w > 0 {
         return cached_w;
@@ -50,7 +52,7 @@ fn pct_logical_width() -> i32 {
         if dc.is_null() {
             return 34;
         }
-        let px = text_size(dc, fonts[0], "100%").0;
+        let px = text_size(dc, font, "100%").0;
         DeleteDC(dc);
         ((px as f32 / scale).ceil() as i32 + 2).max(20)
     };

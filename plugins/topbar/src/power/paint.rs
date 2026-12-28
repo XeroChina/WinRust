@@ -2,12 +2,19 @@ use super::*;
 
 pub(crate) const SEARCH_GLYPH: &str = "\u{E721}";
 
+/// Width of one power button cell in logical px: a status icon slot in the horizontal bar (same air between
+/// glyphs as the tray icons), the Oxid dock's 32.
+pub(crate) fn power_cell() -> i32 {
+    if mac_dock() { 32 } else { tray_grid::metrics().slot }
+}
+
 /// Draws the power buttons; `cell(start, len)` is the button's rectangle along the bar.
 pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, cell: impl Fn(i32, i32) -> RECT) {
-    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, sc(32)), f_glyph) };
+    let pc = sc(power_cell());
+    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, pc), f_glyph) };
     SelectObject(dc, button_font);
     for (i, &k) in power_keys().iter().enumerate() {
-        let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
+        let rc = cell(l.power.0 + i as i32 * pc, pc);
         if style().glass() {
             // the Oxid bar is glass: a solid pill hides the blur, so use the same soft hover wash as the other dock buttons (#1074)
             let lit = hv(k, hot == k) * 0.1 + press_t(k) * 0.07;

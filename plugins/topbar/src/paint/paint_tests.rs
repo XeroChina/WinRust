@@ -136,7 +136,7 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
         use super::icons::fill;
         use super::surface::{back_buffer, background, composite_pixel};
         use crate::i18n::style::{OwnStyle, Style, set_own_style};
-        use crate::{GdiplusStartup, GdiplusStartupInput, NONE, RECT, bar_fonts, layout, paint_power, pal, power_keys, sc};
+        use crate::{GdiplusStartup, GdiplusStartupInput, NONE, RECT, bar_fonts, layout, paint_power, pal, power_cell, power_keys, sc};
         use windows_sys::Win32::Graphics::Gdi::{GdiFlush, SetBkMode, TRANSPARENT};
 
         let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, std::mem::zeroed());
@@ -164,7 +164,7 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
             assert!(keys.len() >= 2, "expected restart and shutdown buttons");
             let alpha = 128u8;
             let mut l = layout(1920);
-            l.power = (16, 16 + keys.len() as i32 * sc(32));
+            l.power = (16, 16 + keys.len() as i32 * sc(power_cell()));
 
             // Both horizontal and vertical layouts stay clear at rest (no opaque resting pill, no dark AA corners).
             let horiz = |x, len| RECT { left: x, top: 4, right: x + len, bottom: 44 };
@@ -201,7 +201,7 @@ fn power_buttons_at_rest_keep_translucent_bar_background() {
             GdiFlush();
             let px = std::slice::from_raw_parts(bits, (w * h) as usize);
             let expected_bg = composite_pixel(bg[0], bg[0], alpha);
-            let second_corner = (4 * w + l.power.0 + sc(32)) as usize;
+            let second_corner = (4 * w + l.power.0 + sc(power_cell())) as usize;
             assert_eq!(composite_pixel(bg[second_corner], px[second_corner], alpha), expected_bg,
                 "style={style:?} non-hovered power button should keep translucent background");
 
