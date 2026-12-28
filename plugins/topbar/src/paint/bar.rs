@@ -226,7 +226,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             battery_level(dc, RECT { left: x, top: by, right: x + bw, bottom: by + bh }, pct, ac, col);
             fill(dc, RECT { left: x + bw + sc(1), top: by + sc(3), right: x + bw + sc(3), bottom: by + bh - sc(3) }, col, sc(1)); // terminal nub
         }
-        SelectObject(dc, f_txt);
+        SelectObject(dc, bar_fonts_battery());
         text(dc, &format!("{pct}%"), cell(x + bw + sc(8), sc(SYS_BAT_PCT)), pal().text, DT_LEFT);
     }
     // the connected devices' batteries (mouse, headset, controller) after the PC's own
@@ -234,7 +234,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     for d in devs {
         SelectObject(dc, f_glyph);
         text(dc, d.glyph, cell(xd, sc(22)), pal().text, DT_CENTER);
-        SelectObject(dc, f_txt);
+        SelectObject(dc, bar_fonts_battery());
         text(dc, &format!("{}%", d.pct), cell(xd + sc(24), sc(SYS_DEV - 24)), if d.pct <= 15 { BAD } else { pal().text }, DT_LEFT);
         xd += sc(SYS_DEV);
     }

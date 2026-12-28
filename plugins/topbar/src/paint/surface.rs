@@ -108,6 +108,26 @@ pub(crate) unsafe fn bar_fonts() -> [HFONT; 4] {
     fonts
 }
 
+/// The battery percentage's font: a size of its own (smaller than the bar's text), so the digits sit like Windows'
+/// tray text. Weight 400 (no bold). The caller restores the previous font.
+pub(crate) unsafe fn bar_fonts_battery() -> HFONT {
+    let pct = match opt(Opt::FontPct) { 0 => 100, p => p as i32 };
+    let px = crate::system_slots::battery_pct_px(pct) as f32 * SCALE.get();
+    let face = ui_face();
+    thread_local! {
+        static BAT_FONTS: Cell<[(u64, HFONT); 2]> = const { Cell::new([(0, null_mut()); 2]) };
+    }
+    let key = key_of((px.round() as i32, face, SCALE.get().to_bits()));
+    let cache = BAT_FONTS.get();
+    if let Some((_, font)) = cache.iter().find(|(k, _)| *k == key) { return *font; }
+    let font = CreateFontW(-((px.round() as i32).max(1)), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(face).as_ptr());
+    if font.is_null() { return bar_fonts()[0]; }
+    let [first, (_, old)] = cache;
+    BAT_FONTS.set([(key, font), first]);
+    if !old.is_null() { DeleteObject(old); }
+    font
+}
+
 /// Whether `hwnd`'s WS_EX_LAYERED mode matches `per_pixel` (GetLayeredWindowAttributes succeeds only in LWA mode).
 pub(super) unsafe fn layer_matches(hwnd: HWND, per_pixel: bool) -> bool {
     (GetLayeredWindowAttributes(hwnd, null_mut(), null_mut(), null_mut()) != 0) != per_pixel
