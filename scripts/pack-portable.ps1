@@ -98,6 +98,22 @@ Copy-Item -LiteralPath $slim -Destination (Join-Path $pack 'setup.exe') -Force
 # Portable marker: activates portable mode
 Set-Content -LiteralPath (Join-Path $pack 'portable') -Value '1' -Encoding ascii
 
+# Default setup.ini: the components `setup.exe auto` installs. The default selection (install all without
+# extras: no rust-explorer replacement, no wintools, debloat or purge). Written without a BOM (CI runs 5.1).
+$setupIni = @'
+# WinRust setup.ini — setup.exe auto installs the components listed here.
+# One component per line; the installer GUI rewrites this file with the current state.
+# A wintools line lists its tools: comma-separated IDs, or all/none.
+topbar
+rust-search
+rtaskmgr-win32
+wiztree
+photoview
+rust-settings
+rust-shortcuts
+'@
+[System.IO.File]::WriteAllLines((Join-Path $pack 'setup.ini'), $setupIni, (New-Object System.Text.UTF8Encoding($false)))
+
 # Default launcher config: start the overlay shell. Written without a BOM: Windows PowerShell 5.1 (what CI runs)
 # adds one with -Encoding utf8, and a leading BOM would hide the first line's command name from the launcher.
 $launcherCfg = @'
