@@ -118,7 +118,7 @@ pub(super) fn start_hang_watchdog(chrome: isize) {
             trace(&format!("UI THREAD UNRESPONSIVE >1.5s (probe #{})", dumped + 1));
             if dumped >= 3 { continue; } // three dumps per instance are plenty
             dumped += 1;
-            let path = winrust_common::portable::user_file(format!("selfhang-{dumped}.dmp"));
+            let path = winrust_common::portable::user_file(&format!("selfhang-{dumped}.dmp"));
             use windows::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAG_WRITE_THROUGH};
             let hfile = CreateFileW(windows::core::PCWSTR(w(&path.to_string_lossy()).as_ptr()), 0x40000000, windows::Win32::Storage::FileSystem::FILE_SHARE_READ, None, windows::Win32::Storage::FileSystem::CREATE_ALWAYS, FILE_FLAG_WRITE_THROUGH, None);
             match hfile {
