@@ -89,8 +89,9 @@ pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String {
         }
     }
     if !wt.is_all() {
+        let list = if wt.is_empty() { "none".to_string() } else { wt.format_csv() };
         out.push_str("wintools = ");
-        out.push_str(if wt.is_empty() { "none" } else { &wt.format_csv() });
+        out.push_str(&list);
         out.push('\n');
     }
     out
