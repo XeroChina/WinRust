@@ -10,6 +10,7 @@ WinRust\
 ├─ setup.exe          系统级设置工具（首次安装、IFEO、计划任务等，需管理员）
 ├─ portable           便携模式标志文件（存在即激活便携路径）
 ├─ payload-map.txt    Program\ 下每个 exe 的路径与 SHA256（setup.exe 安装前逐个校验）
+├─ setup.ini          静默安装选项文件（setup.exe auto 按此安装；GUI 改动后自动回写）
 ├─ Program\           全部 18 个运行程序（与安装器在 Program Files 下的布局一致）
 │   ├─ topbar\          topbar.exe, reshell.exe, oxid-settings.exe, rusty-lyrics.exe
 │   ├─ rust-explorer\   rust-explorer.exe, rs-shell.exe
@@ -44,6 +45,22 @@ WinRust\
    - `WinRust.exe setup` — 启动系统级设置工具
 3. **首次使用**：运行 `setup.exe`（需管理员）完成系统集成——创建计划任务、IFEO、快捷方式等，全部指向当前 `Program\` 目录。日志与回滚记录写入 `Data\setup\`。安装前它会按 `payload-map.txt` 校验 `Program\` 下的每个 exe，被改动或缺失的文件会让本次安装失败并回滚。
 4. **升级**：整体替换 `Program\` 下的 exe，保留 `Data\` 即可。
+
+## 静默安装（setup.ini）
+
+`setup.exe auto`（需管理员）读取根目录的 `setup.ini`，按其中列出的组件完成安装——
+无需任何交互，适合脚本/批量部署。每行一个组件名，`#` 开头为注释；wintools 的子工具
+用 `wintools = notepad,calc` 列表（工具 ID：notepad/calc/regedit/events/devices/disks/player/notify）。
+组件名：rust-search、rtaskmgr-win32、topbar、rust-explorer、wiztree、photoview、rust-settings、
+rust-shortcuts、rust-explorer-app、wintools、debloat、purge。
+
+- `auto` 对每个组件**无条件**走完整安装（update 语义）：即使 marker 显示"已安装"，也会重建
+  计划任务/进程/服务——可用来自愈"装了但集成丢了"的状态。
+- `rust-explorer` 需要同文件里也列出 `topbar`。
+- 结束后 `setup.exe auto` 会把实际安装状态回写到 `setup.ini`；GUI（`setup.exe` 无参数）应用更改后
+  同样回写，所以 ini 始终反映当前状态。
+- 不带参数的 `setup.exe` 仍显示正常的 setup 界面。
+
 
 ## 兼容模式
 
