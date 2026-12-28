@@ -65,6 +65,10 @@ name = "install-installed"
 path = "src/install/installed.rs"
 
 [[test]]
+name = "install-autoini"
+path = "src/autoini.rs"
+
+[[test]]
 name = "install-payload"
 path = "src/install/payload.rs"
 
