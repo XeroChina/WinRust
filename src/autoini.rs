@@ -75,6 +75,12 @@ fn wintools_index(names: &[&str]) -> Option<usize> {
     names.iter().position(|&name| name == "wintools")
 }
 
+/// The setup.ini to read and write: the portable pack's root (`portable_root()`), or the exe's own
+/// folder when the installer is not in a pack.
+pub fn setup_ini_path(exe_dir: &std::path::Path, portable_root: Option<&std::path::Path>) -> std::path::PathBuf {
+    portable_root.unwrap_or(exe_dir).join("setup.ini")
+}
+
 /// Render setup.ini for the current state: the header comment, the installed components in table
 /// order, and the wintools line (`all` omitted, `none` for an empty selection).
 /// Deterministic: `parse(render(...))` reproduces the state.
@@ -211,5 +217,18 @@ mod tests {
         let a = render(&names(), &[true, false, true, false], WtSelection::ALL);
         let b = render(&names(), &[true, false, true, false], WtSelection::ALL);
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn setup_ini_path_prefers_the_portable_root() {
+        let exe_dir = std::path::Path::new(r"C:\pack\Program");
+        let root = std::path::Path::new(r"C:\pack");
+        assert_eq!(setup_ini_path(exe_dir, Some(root)), std::path::PathBuf::from(r"C:\pack\setup.ini"));
+    }
+
+    #[test]
+    fn setup_ini_path_falls_back_to_the_exe_folder() {
+        let exe_dir = std::path::Path::new(r"C:\Users\u\Downloads\WinRust");
+        assert_eq!(setup_ini_path(exe_dir, None), std::path::PathBuf::from(r"C:\Users\u\Downloads\WinRust\setup.ini"));
     }
 }

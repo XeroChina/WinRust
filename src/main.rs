@@ -8,6 +8,7 @@
 #[macro_use]
 extern crate winrust_common;
 use winrust_common as i18n;
+mod autoini;
 mod cli;
 mod install;
 mod notify_ui;
