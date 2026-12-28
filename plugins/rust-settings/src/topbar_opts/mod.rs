@@ -1,5 +1,6 @@
-//! Topbar %APPDATA% option files (`topbar-*.txt` and `bar-clock.txt`) read/written directly by rust-settings.
-//! `%APPDATA%` is user-writable even when topbar runs elevated, so no ACL changes are needed.
+//! Topbar option files (`topbar-*.txt` and `bar-clock.txt`) read/written directly by rust-settings.
+//! In a portable pack they live in the pack's `Data\user` (`portable::user_dir`); otherwise `%APPDATA%`,
+//! which is user-writable even when topbar runs elevated, so no ACL changes are needed.
 
 use super::*;
 use std::path::PathBuf;
@@ -80,7 +81,7 @@ const FLAGS: &[(usize, &str, bool)] = &[
 ];
 
 fn appdata_dir() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(PathBuf::from)
+    winrust_common::portable::user_dir().or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))
 }
 
 fn read_opt_in(dir: &std::path::Path, name: &str) -> Option<u32> {
