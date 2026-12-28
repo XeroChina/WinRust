@@ -18,8 +18,7 @@ mod topbar;
 mod trial;
 mod winreg;
 mod wintools_links;
-mod payload;
-use winrust_common::install::owned;
+pub(crate) use {explorer::*, journal::*, payload::*, put::*, search::*, session::*, shell::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*, winreg::*};
 
 
 pub(crate) fn out(prog: &str, args: &[&str]) -> Result<String, String> {
