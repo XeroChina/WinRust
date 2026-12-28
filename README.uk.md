@@ -366,6 +366,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 Із термінала **з правами адміністратора**:
 ```
 plugin-launcher list
+plugin-launcher auto                     (читає setup.ini біля exe і встановлює перелічене; GUI перезаписує після змін)
 plugin-launcher install <plugin>... --yes (одна чи кілька назв або `all` для типового набору; без --yes лише виводить попередження)
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (перевстановлення з payload\ у збірці target\release)

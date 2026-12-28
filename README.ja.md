@@ -475,6 +475,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 **管理者権限の**ターミナルから:
 ```
 plugin-launcher list
+plugin-launcher auto                     (exe 横の setup.ini を読み、記載されたコンポーネントをインストール。GUI が変更後に書き戻す)
 plugin-launcher install <plugin>... --yes (1 つ以上の名前、または既定のコンポーネントすべてを表す `all`。--yes なしでは警告を表示するだけ)
 plugin-launcher update <plugin>|all        (cargo の target\release ビルドで payload\ から再インストール)
 plugin-launcher uninstall <plugin>

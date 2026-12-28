@@ -477,6 +477,7 @@ Résultat : `target\release\plugin-launcher.exe`, avec tous les modules intégr�
 Depuis un terminal **avec les droits administrateur** :
 ```
 plugin-launcher list
+plugin-launcher auto                     (lit setup.ini à côté de l'exe et installe ce qu'il liste ; la GUI le réécrit après modification)
 plugin-launcher install <plugin>... --yes (un ou plusieurs noms, ou `all` pour les composants par défaut ; sans --yes, seuls les avertissements sont affichés)
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (réinstalle depuis payload\ dans une compilation cargo target\release)

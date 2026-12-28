@@ -500,6 +500,7 @@ Komutları **yönetici yetkisiyle** açılmış bir terminalde çalıştırın.
 
 ```text
 plugin-launcher list
+plugin-launcher auto                     (exe yanındaki setup.ini dosyasını okur ve listelenenleri kurar; GUI değişiklikten sonra yeniden yazar)
 plugin-launcher install <plugin>... --yes
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all

@@ -475,6 +475,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 在**有管理員權限**的終端機中：
 ```
 plugin-launcher list
+plugin-launcher auto                     (讀取 exe 旁的 setup.ini 並安裝其中列出的元件；GUI 改動後回寫)
 plugin-launcher install <plugin>... --yes (一個或多個名字，或者 `all` 表示預設元件；不帶 --yes 時只輸出警告)
 plugin-launcher update <plugin>|all        (在 cargo target\release 建置中從 payload\ 重新安裝)
 plugin-launcher uninstall <plugin>

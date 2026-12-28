@@ -473,6 +473,7 @@ Resultado: `target\release\plugin-launcher.exe`, com todos os plugins dentro. Fe
 De um terminal **com direitos de administrador**:
 ```
 plugin-launcher list
+plugin-launcher auto                     (lê setup.ini ao lado do exe e instala o que ele lista; a GUI reescreve após alterações)
 plugin-launcher install <plugin>... --yes (um ou mais nomes, ou `all` para os componentes padrão; sem --yes só mostra avisos)
 plugin-launcher update <plugin>|all        (reinstala a partir de payload\ em uma compilação cargo target\release)
 plugin-launcher uninstall <plugin>

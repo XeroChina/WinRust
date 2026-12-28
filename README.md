@@ -481,6 +481,7 @@ Result: `target\release\plugin-launcher.exe`, with every plugin inside. Close a 
 From a terminal **with administrator rights**:
 ```
 plugin-launcher list
+plugin-launcher auto                     (read setup.ini beside the exe and install what it lists; GUI rewrites it after changes)
 plugin-launcher install <plugin>... --yes (one or more names, or `all` for the default components; without --yes it only prints warnings)
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (reinstall from payload\ in a cargo target\release build)

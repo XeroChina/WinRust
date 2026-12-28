@@ -477,6 +477,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 Из терминала **с правами администратора**:
 ```
 plugin-launcher list
+plugin-launcher auto                     (читает setup.ini рядом с exe и устанавливает перечисленное; GUI перезаписывает после изменений)
 plugin-launcher install <плагин>... --yes (одно или несколько имён, либо `all` для компонентов по умолчанию; без --yes только покажет предупреждения)
 plugin-launcher update <плагин>|all        (переустановить из payload\ в сборке cargo target\release)
 plugin-launcher uninstall <плагин>

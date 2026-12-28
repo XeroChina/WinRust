@@ -479,6 +479,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 **관리자 권한** 터미널에서 실행합니다.
 ```
 plugin-launcher list
+plugin-launcher auto                     (exe 옆의 setup.ini를 읽고 나열된 구성 요소를 설치; GUI가 변경 후 다시 씀)
 plugin-launcher install <plugin>... --yes (플러그인 이름 하나 이상 또는 기본 구성 요소 전체를 뜻하는 `all`; --yes가 없으면 경고만 표시)
 plugin-launcher update <plugin>|all        (cargo target\release 빌드에서 payload\에서 재설치)
 plugin-launcher uninstall <plugin>
