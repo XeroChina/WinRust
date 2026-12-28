@@ -3,7 +3,7 @@
 //! Pure logic: parsing, validation and rendering. No Win32, no Windows state — a test target (see
 //! Cargo.toml), so the component name table is passed in by the caller (the CLI passes PLUGINS names).
 
-use winrust_common::wintools::{WtSelection, WtTool};
+use winrust_common::{tf, wintools::WtSelection};
 
 /// One line of setup.ini: a component name (checked against the table), or a `wintools = ...` list.
 #[derive(Debug, PartialEq, Eq)]
@@ -18,22 +18,88 @@ pub struct AutoIni {
 /// order decides the install order and the render order). Comments (`#`) and blank lines are
 /// skipped; unknown components, broken wintools lists and a `rust-explorer` without `topbar`
 /// are errors, with the 1-based line number in the message.
+///
+/// A bare `wintools` line adds the component with its default tool list; `wintools = <list>`
+/// adds it and overrides the list (`all`, `none`, or comma-separated tool IDs).
 pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
-    let _ = (text, names); // the placeholder consumes its parameters so the test target compiles
-    unimplemented!()
+    let mut picked: Vec<usize> = Vec::new();
+    let mut wintools: Option<WtSelection> = None;
+    let mut rx_line: Option<usize> = None;
+    for (i, raw) in text.lines().enumerate() {
+        let line = raw.trim_start_matches('\u{feff}').trim();
+        let n = i + 1;
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("wintools") {
+            let rest = rest.trim_start();
+            let Some(idx) = wintools_index(&names) else {
+                return Err(tf!("wintools строка в setup.ini, но компонента wintools нет в списке (строка {n})", "a wintools line in setup.ini but no wintools component in the table (line {n})", ar: "سطر wintools في setup.ini لكن مكون wintools غير موجود في القائمة (السطر {n})", ja: "setup.ini に wintools 行がありますが、wintools コンポーネントが表にありません ({n} 行目)", pt: "uma linha wintools em setup.ini, mas o componente wintools não está na tabela (linha {n})", zh: "setup.ini 中有 wintools 行，但组件表中没有 wintools（第 {n} 行）", es: "una línea wintools en setup.ini, pero no hay componente wintools en la tabla (línea {n})", de: "eine wintools-Zeile in setup.ini, aber kein wintools-Komponent in der Tabelle (Zeile {n})", fr: "une ligne wintools dans setup.ini, mais pas de composant wintools dans la table (ligne {n})", tr: "setup.ini dosyasında wintools satırı var ama tabloda wintools bileşeni yok (satır {n})", tw: "setup.ini 中有 wintools 行，但元件表中沒有 wintools（第 {n} 行）", uk: "рядок wintools у setup.ini, але компонента wintools немає в таблиці (рядок {n})", n));
+            };
+            picked.push(idx);
+            if rest.is_empty() {
+                continue; // the bare component, with its default tool list
+            }
+            let Some(value) = rest.strip_prefix('=') else {
+                return Err(tf!("неверная строка wintools в setup.ini (строка {n}): «{line}»", "invalid wintools line in setup.ini (line {n}): \"{line}\"", ar: "سطر wintools غير صالح في setup.ini (السطر {n}): «{line}»", ja: "setup.ini の wintools 行が不正です（{n} 行目）: «{line}»", pt: "linha wintools inválida em setup.ini (linha {n}): «{line}»", zh: "setup.ini 中 wintools 行无效（第 {n} 行）：「{line}」", es: "línea wintools inválida en setup.ini (línea {n}): «{line}»", de: "ungültige wintools-Zeile in setup.ini (Zeile {n}): «{line}»", fr: "ligne wintools invalide dans setup.ini (ligne {n}) : «{line}»", tr: "setup.ini dosyasında geçersiz wintools satırı (satır {n}): «{line}»", tw: "setup.ini 中的 wintools 行無效（第 {n} 行）：「{line}」", uk: "недійсний рядок wintools у setup.ini (рядок {n}): «{line}»", n, line));
+            };
+            wintools = Some(match value.trim() {
+                "none" => WtSelection::EMPTY,
+                "all" => WtSelection::ALL,
+                "" => WtSelection::EMPTY,
+                other => WtSelection::parse_list(other).map_err(|bad| tf!("неверный список в wintools строке setup.ini (строка {n}): «{bad}»", "invalid list in the wintools line of setup.ini (line {n}): \"{bad}\"", ar: "قائمة غير صالحة في سطر wintools بـ setup.ini (السطر {n}): «{bad}»", ja: "setup.ini の wintools 行のリストが不正です（{n} 行目）: «{bad}»", pt: "lista inválida na linha wintools de setup.ini (linha {n}): «{bad}»", zh: "setup.ini 中 wintools 行的列表无效（第 {n} 行）：「{bad}」", es: "lista inválida en la línea wintools de setup.ini (línea {n}): «{bad}»", de: "ungültige Liste in der wintools-Zeile von setup.ini (Zeile {n}): «{bad}»", fr: "liste invalide dans la ligne wintools de setup.ini (ligne {n}) : «{bad}»", tr: "setup.ini dosyasında wintools satırındaki liste geçersiz (satır {n}): «{bad}»", tw: "setup.ini 中 wintools 行的列表無效（第 {n} 行）：「{bad}」", uk: "недійсний список у рядку wintools у setup.ini (рядок {n}): «{bad}»", n, bad))?,
+            });
+            continue;
+        }
+        if let Some(idx) = names.iter().position(|&name| name == line) {
+            if names[idx] == "rust-explorer" {
+                rx_line = Some(n);
+            }
+            picked.push(idx);
+        } else {
+            return Err(tf!("неизвестный компонент в setup.ini (строка {n}): «{line}»", "unknown component in setup.ini (line {n}): \"{line}\"", ar: "مكوّن إضافي غير معروف في setup.ini (السطر {n}): «{line}»", ja: "setup.ini に不明なコンポーネントがあります（{n} 行目）: «{line}»", pt: "componente desconhecido em setup.ini (linha {n}): «{line}»", zh: "setup.ini 中有未知组件（第 {n} 行）：「{line}」", es: "componente desconocido en setup.ini (línea {n}): «{line}»", de: "unbekannter Komponent in setup.ini (Zeile {n}): «{line}»", fr: "composant inconnu dans setup.ini (ligne {n}) : «{line}»", tr: "setup.ini dosyasında bilinmeyen bir bileşen (satır {n}): «{line}»", tw: "setup.ini 中有未知元件（第 {n} 行）：「{line}」", uk: "невідомий компонент у setup.ini (рядок {n}): «{line}»", n, line));
+        }
+    }
+    picked.sort_unstable();
+    picked.dedup();
+    if let Some(rx) = rx_line {
+        let has_topbar = names.iter().position(|&name| name == "topbar").is_some_and(|idx| picked.contains(&idx));
+        if !has_topbar {
+            return Err(tf!("rust-explorer в setup.ini (строка {rx}) требует topbar в этом же файле", "rust-explorer in setup.ini (line {rx}) requires topbar in the same file", ar: "rust-explorer في setup.ini (السطر {rx}) يحتاج إلى topbar في نفس الملف", ja: "setup.ini の rust-explorer（{rx} 行目）は同じファイルに topbar を必要とします", pt: "o rust-explorer em setup.ini (linha {rx}) precisa de topbar no mesmo arquivo", zh: "setup.ini 中的 rust-explorer（第 {rx} 行）需要同一文件中列出 topbar", es: "el rust-explorer en setup.ini (línea {rx}) necesita topbar en el mismo archivo", de: "rust-explorer in setup.ini (Zeile {rx}) benötigt topbar in derselben Datei", fr: "le rust-explorer dans setup.ini (ligne {rx}) nécessite topbar dans le même fichier", tr: "setup.ini dosyasındaki rust-explorer (satır {rx}) aynı dosyada topbar gerektirir", tw: "setup.ini 中的 rust-explorer（第 {rx} 行）需要同一檔案中列出 topbar", uk: "rust-explorer у setup.ini (рядок {rx}) потребує topbar у цьому ж файлі", rx));
+        }
+    }
+    Ok(AutoIni { names: picked, wintools })
+}
+
+fn wintools_index(names: &[&str]) -> Option<usize> {
+    names.iter().position(|&name| name == "wintools")
 }
 
 /// Render setup.ini for the current state: the header comment, the installed components in table
-/// order, and the wintools line (`wintools = all` omitted, `none` for an empty selection).
+/// order, and the wintools line (`all` omitted, `none` for an empty selection).
 /// Deterministic: `parse(render(...))` reproduces the state.
 pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String {
-    let _ = (names, installed, wt); // the placeholder consumes its parameters so the test target compiles
-    String::new()
+    let mut out = String::from("# WinRust setup.ini — setup.exe auto installs the components listed here.\n");
+    out.push_str("# The installer GUI rewrites this file with the current state. One component per line.\n");
+    out.push_str("# A wintools line lists its tools: comma-separated IDs, or all/none.\n");
+    for (i, name) in names.iter().enumerate() {
+        if installed.get(i).copied().unwrap_or(false) {
+            out.push_str(name);
+            out.push('\n');
+        }
+    }
+    if !wt.is_all() {
+        out.push_str("wintools = ");
+        out.push_str(if wt.is_empty() { "none" } else { &wt.format_csv() });
+        out.push('\n');
+    }
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use winrust_common::wintools::WtTool;
 
     // a small table mirroring the PLUGINS order: rust-search, topbar, wintools, rust-explorer
     fn names() -> [&'static str; 4] { ["rust-search", "topbar", "wintools", "rust-explorer"] }
@@ -72,9 +138,22 @@ mod tests {
     #[test]
     fn parse_wintools_list_with_csv() {
         let ini = parse_ok("wintools = notepad,calc\n");
-        assert_eq!(ini.names, Vec::<usize>::new());
+        assert_eq!(ini.names, vec![2]);
         let sel = ini.wintools.expect("wintools listed");
         assert!(sel.has(WtTool::Notepad) && sel.has(WtTool::Calc) && !sel.has(WtTool::Regedit));
+    }
+
+    #[test]
+    fn parse_wintools_bare_line_adds_the_component_without_a_list() {
+        let ini = parse_ok("wintools\n");
+        assert_eq!(ini.names, vec![2]);
+        assert_eq!(ini.wintools, None);
+    }
+
+    #[test]
+    fn parse_wintools_line_without_the_component_in_the_table_errors() {
+        let e = parse("wintools\n", &["rust-search", "topbar"]).unwrap_err();
+        assert!(e.contains("1"), "error names the line: {e}");
     }
 
     #[test]
