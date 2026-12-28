@@ -38,7 +38,7 @@ impl OwnStyle {
 /// The saved look of the tools, the shared one until the user picks another.
 /// `%APPDATA%\WinRust\tools-style.txt` normally, the portable pack's `Data\user` in portable mode (#portable).
 fn tools_file() -> Option<PathBuf> {
-    crate::portable::user_file("tools-style.txt")
+    Some(crate::portable::user_file("tools-style.txt"))
 }
 
 /// The saved look of the tools, the shared one until the user picks another.
