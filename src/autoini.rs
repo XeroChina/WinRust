@@ -3,7 +3,7 @@
 //! Pure logic: parsing, validation and rendering. No Win32, no Windows state — a test target (see
 //! Cargo.toml), so the component name table is passed in by the caller (the CLI passes PLUGINS names).
 
-use winrust_common::{tf, wintools::{WtSelection, WtTool}};
+use winrust_common::wintools::{WtSelection, WtTool};
 
 /// One line of setup.ini: a component name (checked against the table), or a `wintools = ...` list.
 #[derive(Debug, PartialEq, Eq)]
@@ -19,6 +19,7 @@ pub struct AutoIni {
 /// skipped; unknown components, broken wintools lists and a `rust-explorer` without `topbar`
 /// are errors, with the 1-based line number in the message.
 pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
+    let _ = (text, names); // the placeholder consumes its parameters so the test target compiles
     unimplemented!()
 }
 
@@ -26,6 +27,7 @@ pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
 /// order, and the wintools line (`wintools = all` omitted, `none` for an empty selection).
 /// Deterministic: `parse(render(...))` reproduces the state.
 pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String {
+    let _ = (names, installed, wt); // the placeholder consumes its parameters so the test target compiles
     String::new()
 }
 

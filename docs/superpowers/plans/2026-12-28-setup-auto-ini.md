@@ -97,7 +97,7 @@ pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String; //
 
 **测试先行**：`#[cfg(test)]` 模块内写：合法文件解析、未知组件名带行号报错、rust-explorer 无 topbar 依赖预检、空文件、注释行、wintools 列表往返（parse(render) 幂等）、render 的确定性输出（PLUGINS 表序）。
 
-**红灯提交**：autoini.rs 只有 `parse`/`render` 的占位实现（让行为测试失败），提交，推送，CI 确认按预期失败。
+**红灯提交**：autoini.rs 只有 `parse`/`render` 的占位实现（`unimplemented!()`，参数用 `let _ = ...` 消耗、此阶段不导入 `tf`，保证编译干净），提交，推送，CI 确认按预期失败——**失败必须是测试因占位实现 panic，不是编译错误**（CI 是 clippy `-D warnings`）。
 
 **绿灯提交**：实现 parse/render，CI 绿。
 
