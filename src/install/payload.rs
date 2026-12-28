@@ -217,4 +217,15 @@ mod tests {
         // a name that was not asked for is not one of the files: it comes back as-is rather than joined to a folder
         assert_eq!(p.get("topbar.exe"), PathBuf::from("topbar.exe"));
     }
+
+    #[test]
+    fn payload_dir_is_the_folder_of_its_files() {
+        let p = Payload::new(vec![
+            ("rs.exe".into(), PathBuf::from(r"C:\Program Files\plugin-launcher-tmp-1\rs.exe")),
+            ("topbar.exe".into(), PathBuf::from(r"C:\Program Files\plugin-launcher-tmp-1\topbar.exe")),
+        ]);
+        assert_eq!(p.dir(), PathBuf::from(r"C:\Program Files\plugin-launcher-tmp-1"));
+        // an empty payload has no folder to speak of
+        assert_eq!(Payload::new(vec![]).dir(), PathBuf::new());
+    }
 }
