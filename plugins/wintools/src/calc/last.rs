@@ -5,7 +5,8 @@ use std::path::PathBuf;
 const NAMES: [(Mode, &str); 4] = [(Mode::Standard, "standard"), (Mode::Scientific, "scientific"), (Mode::Programmer, "programmer"), (Mode::Converter, "converter")];
 
 fn file() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\calc-mode.txt"))
+    // `%LOCALAPPDATA%\WinRust\calc-mode.txt` normally, the portable pack's `Data\local\WinRust` in portable mode
+    Some(winrust_common::portable::local_file("WinRust", "calc-mode.txt"))
 }
 
 fn named(s: &str) -> Mode {

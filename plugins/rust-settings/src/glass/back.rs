@@ -13,7 +13,8 @@ const NO_AURORA_FILE: &str = "settings-no-aurora.txt";
 static AURORA_CACHE: AtomicU8 = AtomicU8::new(u8::MAX); // 0 = off, 1 = on, MAX = unread
 
 fn settings_dir() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("WinRust"))
+    // `%APPDATA%\WinRust` normally, the portable pack's `Data\user` in portable mode
+    winrust_common::portable::user_dir().or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("WinRust")))
 }
 
 /// Parses `settings-no-aurora.txt`: `"1"` disables Aurora; absent or any other content keeps it enabled.
