@@ -33,7 +33,7 @@ pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
         }
         if let Some(rest) = line.strip_prefix("wintools") {
             let rest = rest.trim_start();
-            let Some(idx) = wintools_index(&names) else {
+            let Some(idx) = wintools_index(names) else {
                 return Err(tf!("wintools строка в setup.ini, но компонента wintools нет в списке (строка {n})", "a wintools line in setup.ini but no wintools component in the table (line {n})", ar: "سطر wintools في setup.ini لكن مكون wintools غير موجود في القائمة (السطر {n})", ja: "setup.ini に wintools 行がありますが、wintools コンポーネントが表にありません ({n} 行目)", pt: "uma linha wintools em setup.ini, mas o componente wintools não está na tabela (linha {n})", zh: "setup.ini 中有 wintools 行，但组件表中没有 wintools（第 {n} 行）", es: "una línea wintools en setup.ini, pero no hay componente wintools en la tabla (línea {n})", de: "eine wintools-Zeile in setup.ini, aber kein wintools-Komponent in der Tabelle (Zeile {n})", fr: "une ligne wintools dans setup.ini, mais pas de composant wintools dans la table (ligne {n})", tr: "setup.ini dosyasında wintools satırı var ama tabloda wintools bileşeni yok (satır {n})", tw: "setup.ini 中有 wintools 行，但元件表中沒有 wintools（第 {n} 行）", uk: "рядок wintools у setup.ini, але компонента wintools немає в таблиці (рядок {n})"));
             };
             picked.push(idx);
