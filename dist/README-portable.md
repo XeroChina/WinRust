@@ -44,7 +44,7 @@ WinRust\
    - `WinRust.exe search` — 启动搜索
    - `WinRust.exe setup` — 启动系统级设置工具
 3. **首次使用**：运行 `setup.exe`（需管理员）完成系统集成——创建计划任务、IFEO、快捷方式等，全部指向当前 `Program\` 目录。日志与回滚记录写入 `Data\setup\`。安装前它会按 `payload-map.txt` 校验 `Program\` 下的每个 exe，被改动或缺失的文件会让本次安装失败并回滚。
-4. **升级**：整体替换 `Program\` 下的 exe，保留 `Data\` 即可。
+4. **升级**：整体替换 `Program\` 下的 exe，保留 `Data\` 即可。便携包不支持自动更新，设置里的更新开关不会显示。
 
 ## 静默安装（setup.ini）
 
@@ -53,6 +53,10 @@ WinRust\
 用 `wintools = notepad,calc` 列表（工具 ID：notepad/calc/regedit/events/devices/disks/player/notify）。
 组件名：rust-search、rtaskmgr-win32、topbar、rust-explorer、wiztree、photoview、rust-settings、
 rust-shortcuts、rust-explorer-app、wintools、debloat、purge。
+
+- `native_desktop = off` 关闭原生桌面兼容模式，让 `rust-explorer` 接管资源管理器（需同时列出
+  `topbar` 和 `rust-explorer`，安装后注销并重新登录）；`native_desktop = on`（默认）保留
+  Windows Explorer 负责桌面，只叠加 WinRust 任务栏。
 
 - `auto` 对每个组件**无条件**走完整安装（update 语义）：即使 marker 显示"已安装"，也会重建
   计划任务/进程/服务——可用来自愈"装了但集成丢了"的状态。
@@ -68,8 +72,8 @@ rust-shortcuts、rust-explorer-app、wintools、debloat、purge。
 WinRust 的 topbar 任务栏和全部工具照常运行。这保证了 PecoFence、Nilesoft Shell、
 Wallpaper Engine 等依赖原生桌面的软件正常工作。
 
-如需关闭（让 rust-explorer 接管桌面），在 `Data\config\launcher.txt` 中添加
-`# native_desktop off` 注释行，然后在 rust-settings 中手动切换。
+如需关闭（让 rust-explorer 接管桌面），在 `setup.ini` 中加 `native_desktop = off` 并运行
+`setup.exe auto`，或把注册表 `HKCU\Software\rs-shell\NativeDesktop` 设为 `0`，然后注销并重新登录。
 
 ## 非便携模式
 

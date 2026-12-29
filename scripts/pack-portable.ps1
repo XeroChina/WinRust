@@ -104,6 +104,7 @@ $setupIni = @'
 # WinRust setup.ini — setup.exe auto installs the components listed here.
 # One component per line; the installer GUI rewrites this file with the current state.
 # A wintools line lists its tools: comma-separated IDs, or all/none.
+# native_desktop = off replaces Explorer with rust-explorer (needs topbar); on keeps Explorer.
 topbar
 rust-search
 rtaskmgr-win32

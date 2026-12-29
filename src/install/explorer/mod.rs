@@ -56,6 +56,22 @@ pub(crate) fn rx_lnk() -> PathBuf {
     program_data().join(r"plugin-launcher\rs-overlay.lnk")
 }
 
+/// The portable pack's current NativeDesktop choice: `None` outside a pack, `Some(true)` when Explorer keeps the
+/// desktop (the pack default when the value is absent), `Some(false)` when rust-explorer replaces it.
+pub(crate) fn native_desktop_enabled() -> Option<bool> {
+    if !winrust_common::portable::is_portable() {
+        return None;
+    }
+    init_soft();
+    Some(reg_dword(RX_SWITCH, "NativeDesktop").map_or(true, |v| v != 0))
+}
+
+/// Writes `HKCU\Software\rs-shell\NativeDesktop` for the signed-in user (the same account rust-explorer installs for).
+pub(crate) fn set_native_desktop(on: bool) -> Result<(), String> {
+    init_soft();
+    reg_add_dword(RX_SWITCH, "NativeDesktop", u32::from(on))
+}
+
 fn remove_dword((key, name): Dword<'_>) -> Result<(), String> {
     let subkey = trim_subkey(key);
     let value_name = wide(name);

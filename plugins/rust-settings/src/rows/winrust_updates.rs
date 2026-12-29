@@ -69,6 +69,9 @@ pub(super) fn current_wr_state() -> WrCheck {
 
 /// Automatically checks once when entering the WinRust Updates page if no previous check exists for the active channel.
 pub(crate) fn maybe_auto_check_winrust() {
+    if winrust_common::portable::is_portable() {
+        return; // portable packs are updated by replacing Program\ with a new pack
+    }
     if winrust_common::install::plugins_refresh_pending() {
         return; // keep offline recovery immediately visible
     }
@@ -154,6 +157,19 @@ pub(crate) fn check_winrust_unelevated() {
 
 pub(crate) fn winrust_update_rows() -> Vec<Row> {
     let head = |s: &str| Row::Header(s.into());
+    if winrust_common::portable::is_portable() {
+        return vec![
+            head("WinRust"),
+            Row::Info(t!("Установленная версия", "Installed version", ar: "الإصدار المثبّت", ja: "インストール済みバージョン", pt: "Versão instalada", zh: "已安装版本", cs: "Nainstalovaná verze", es: "Versión instalada", de: "Installierte Version", fr: "Version installée", tr: "Kurulu sürüm", tw: "已安裝版本", ko: "설치된 버전", uk: "Встановлена версія", pl: "Zainstalowana wersja").into(), winrust_version()),
+            Row::Hint(
+                Box::new(Row::Info(
+                    t!("Обновления", "Updates", ar: "التحديثات", ja: "更新", pt: "Atualizações", zh: "更新", es: "Actualizaciones", de: "Updates", fr: "Mises à jour", tr: "Güncellemeler", tw: "更新", uk: "Оновлення", pl: "Aktualizacje").into(),
+                    t!("Недоступны", "Not available", ar: "غير متوفرة", ja: "利用できません", pt: "Indisponíveis", zh: "不可用", es: "No disponibles", de: "Nicht verfügbar", fr: "Indisponibles", tr: "Kullanılamıyor", tw: "不可用", uk: "Недоступні", pl: "Niedostępne").into(),
+                )),
+                t!("Портативный пакет: скачайте новый пакет и замените папку Program\\", "Portable pack: download a new pack and replace the Program\\ folder", ar: "حزمة محمولة: نزّل حزمة جديدة واستبدل المجلد Program\\", ja: "ポータブル パック: 新しいパックをダウンロードして Program\\ フォルダーを置き換えてください", pt: "Pacote portátil: baixe um novo pacote e substitua a pasta Program\\", zh: "便携包：请下载新的便携包并替换 Program\\ 文件夹", es: "Paquete portátil: descarga uno nuevo y reemplaza la carpeta Program\\", de: "Portables Paket: neues Paket herunterladen und den Ordner Program\\ ersetzen", fr: "Pack portable : téléchargez un nouveau pack et remplacez le dossier Program\\", tr: "Taşınabilir paket: yeni bir paket indirin ve Program\\ klasörünü değiştirin", tw: "便攜包：請下載新的便攜包並取代 Program\\ 資料夾", uk: "Портативний пакет: завантажте новий пакет і замініть папку Program\\", pl: "Pakiet przenośny: pobierz nowy pakiet i zastąp folder Program\\").into(),
+            ),
+        ];
+    }
     let dev_mode = winrust_common::install::update_channel() == winrust_common::install::UpdateChannel::Developer;
     let dev_st = super::winrust_channel::current_dev_ui();
     let pending = winrust_common::install::plugins_refresh_pending();

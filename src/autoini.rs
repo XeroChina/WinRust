@@ -12,6 +12,8 @@ pub struct AutoIni {
     pub names: Vec<usize>,
     /// The wintools sub-list, when the file names one.
     pub wintools: Option<WtSelection>,
+    /// `native_desktop = on|off`: whether Windows Explorer keeps the desktop and shell (on) or rust-explorer replaces it (off).
+    pub native_desktop: Option<bool>,
 }
 
 /// Parse the content of setup.ini. `names[i]` is the component's command-line name (the table
@@ -24,11 +26,24 @@ pub struct AutoIni {
 pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
     let mut picked: Vec<usize> = Vec::new();
     let mut wintools: Option<WtSelection> = None;
+    let mut native_desktop: Option<bool> = None;
     let mut rx_line: Option<usize> = None;
     for (i, raw) in text.lines().enumerate() {
         let line = raw.trim_start_matches('\u{feff}').trim();
         let n = i + 1;
         if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("native_desktop") {
+            let rest = rest.trim_start();
+            let Some(value) = rest.strip_prefix('=') else {
+                return Err(tf!("неверная строка native_desktop в setup.ini (строка {n}): «{line}»", "invalid native_desktop line in setup.ini (line {n}): \"{line}\"", ar: "سطر native_desktop غير صالح في setup.ini (السطر {n}): «{line}»", ja: "setup.ini の native_desktop 行が不正です ({n} 行目): «{line}»", pt: "linha native_desktop inválida em setup.ini (linha {n}): \"{line}\"", zh: "setup.ini 中 native_desktop 行无效（第 {n} 行）：「{line}」", es: "línea native_desktop inválida en setup.ini (línea {n}): «{line}»", de: "ungültige native_desktop-Zeile in setup.ini (Zeile {n}): „{line}“", fr: "ligne native_desktop invalide dans setup.ini (ligne {n}) : « {line} »", tr: "setup.ini dosyasında geçersiz native_desktop satırı (satır {n}): «{line}»", tw: "setup.ini 中的 native_desktop 行無效（第 {n} 行）：「{line}」", uk: "недійсний рядок native_desktop у setup.ini (рядок {n}): «{line}»", pl: "nieprawidłowy wiersz native_desktop w setup.ini (wiersz {n}): „{line}”"));
+            };
+            native_desktop = Some(match value.trim().to_ascii_lowercase().as_str() {
+                "on" | "1" | "true" => true,
+                "off" | "0" | "false" => false,
+                _ => return Err(tf!("неверное значение native_desktop в setup.ini (строка {n}): «{line}»", "invalid native_desktop value in setup.ini (line {n}): \"{line}\"", ar: "قيمة native_desktop غير صالحة في setup.ini (السطر {n}): «{line}»", ja: "setup.ini の native_desktop の値が不正です ({n} 行目): «{line}»", pt: "valor native_desktop inválido em setup.ini (linha {n}): \"{line}\"", zh: "setup.ini 中 native_desktop 的值无效（第 {n} 行）：「{line}」", es: "valor native_desktop inválido en setup.ini (línea {n}): «{line}»", de: "ungültiger native_desktop-Wert in setup.ini (Zeile {n}): „{line}“", fr: "valeur native_desktop invalide dans setup.ini (ligne {n}) : « {line} »", tr: "setup.ini dosyasında geçersiz native_desktop değeri (satır {n}): «{line}»", tw: "setup.ini 中的 native_desktop 值無效（第 {n} 行）：「{line}」", uk: "недійсне значення native_desktop у setup.ini (рядок {n}): «{line}»", pl: "nieprawidłowa wartość native_desktop w setup.ini (wiersz {n}): „{line}”")),
+            });
             continue;
         }
         if let Some(rest) = line.strip_prefix("wintools") {
@@ -68,7 +83,7 @@ pub fn parse(text: &str, names: &[&str]) -> Result<AutoIni, String> {
             return Err(tf!("rust-explorer в setup.ini (строка {rx}) требует topbar в этом же файле", "rust-explorer in setup.ini (line {rx}) requires topbar in the same file", ar: "rust-explorer في setup.ini (السطر {rx}) يحتاج إلى topbar في نفس الملف", ja: "setup.ini の rust-explorer（{rx} 行目）は同じファイルに topbar を必要とします", pt: "o rust-explorer em setup.ini (linha {rx}) precisa de topbar no mesmo arquivo", zh: "setup.ini 中的 rust-explorer（第 {rx} 行）需要同一文件中列出 topbar", es: "el rust-explorer en setup.ini (línea {rx}) necesita topbar en el mismo archivo", de: "rust-explorer in setup.ini (Zeile {rx}) benötigt topbar in derselben Datei", fr: "le rust-explorer dans setup.ini (ligne {rx}) nécessite topbar dans le même fichier", tr: "setup.ini dosyasındaki rust-explorer (satır {rx}) aynı dosyada topbar gerektirir", tw: "setup.ini 中的 rust-explorer（第 {rx} 行）需要同一檔案中列出 topbar", uk: "rust-explorer у setup.ini (рядок {rx}) потребує topbar у цьому ж файлі"));
         }
     }
-    Ok(AutoIni { names: picked, wintools })
+    Ok(AutoIni { names: picked, wintools, native_desktop })
 }
 
 fn wintools_index(names: &[&str]) -> Option<usize> {
@@ -82,12 +97,14 @@ pub fn setup_ini_path(exe_dir: &std::path::Path, portable_root: Option<&std::pat
 }
 
 /// Render setup.ini for the current state: the header comment, the installed components in table
-/// order, and the wintools line (`all` omitted, `none` for an empty selection).
+/// order, the wintools line (`all` omitted, `none` for an empty selection), and the portable
+/// `native_desktop` choice.
 /// Deterministic: `parse(render(...))` reproduces the state.
-pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String {
+pub fn render(names: &[&str], installed: &[bool], wt: WtSelection, native_desktop: Option<bool>) -> String {
     let mut out = String::from("# WinRust setup.ini — setup.exe auto installs the components listed here.\n");
     out.push_str("# The installer GUI rewrites this file with the current state. One component per line.\n");
     out.push_str("# A wintools line lists its tools: comma-separated IDs, or all/none.\n");
+    out.push_str("# native_desktop = off replaces Explorer with rust-explorer (needs topbar); on keeps Explorer.\n");
     for (i, name) in names.iter().enumerate() {
         if installed.get(i).copied().unwrap_or(false) {
             out.push_str(name);
@@ -99,6 +116,9 @@ pub fn render(names: &[&str], installed: &[bool], wt: WtSelection) -> String {
         out.push_str("wintools = ");
         out.push_str(&list);
         out.push('\n');
+    }
+    if let Some(on) = native_desktop {
+        out.push_str(if on { "native_desktop = on\n" } else { "native_desktop = off\n" });
     }
     out
 }
@@ -179,12 +199,35 @@ mod tests {
     #[test]
     fn parse_empty_file_gives_nothing() {
         let ini = parse_ok("");
-        assert!(ini.names.is_empty() && ini.wintools.is_none());
+        assert!(ini.names.is_empty() && ini.wintools.is_none() && ini.native_desktop.is_none());
+    }
+
+    #[test]
+    fn parse_native_desktop_accepts_boolean_values() {
+        for (text, want) in [
+            ("native_desktop = off\n", false),
+            ("native_desktop = 0\n", false),
+            ("native_desktop = false\n", false),
+            ("native_desktop = on\n", true),
+            ("native_desktop = 1\n", true),
+            ("native_desktop = TRUE\n", true),
+        ] {
+            assert_eq!(parse_ok(text).native_desktop, Some(want), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn parse_native_desktop_bad_line_errors_with_line() {
+        let e = parse("topbar\nnative_desktop off\n", &names()).unwrap_err();
+        assert!(e.contains("2"), "error names the line number: {e}");
+        let e = parse("native_desktop = maybe\n", &names()).unwrap_err();
+        assert!(e.contains("maybe"), "error names the bad value: {e}");
+        assert!(e.contains("1"), "error names the line number: {e}");
     }
 
     #[test]
     fn render_lists_installed_in_table_order() {
-        let text = render(&names(), &[true, false, true, true], WtSelection::ALL);
+        let text = render(&names(), &[true, false, true, true], WtSelection::ALL, None);
         assert!(text.contains("rust-search"), "rendered: {text}");
         assert!(!text.contains("topbar"), "installed only: {text}");
         assert!(!text.contains("wintools = "), "all tools = no line: {text}");
@@ -193,29 +236,40 @@ mod tests {
     #[test]
     fn render_wintools_line_for_a_sub_list() {
         let sel = WtSelection::EMPTY.with(WtTool::Notepad, true).with(WtTool::Calc, true);
-        let text = render(&names(), &[true, true, true, false], sel);
+        let text = render(&names(), &[true, true, true, false], sel, None);
         assert!(text.contains("wintools = notepad,calc"), "rendered: {text}");
     }
 
     #[test]
     fn render_empty_wintools_writes_none_line() {
-        let text = render(&names(), &[true, true, true, false], WtSelection::EMPTY);
+        let text = render(&names(), &[true, true, true, false], WtSelection::EMPTY, None);
         assert!(text.contains("wintools = none"), "rendered: {text}");
+    }
+
+    #[test]
+    fn render_writes_native_desktop_choice() {
+        let off = render(&names(), &[true, true, false, false], WtSelection::ALL, Some(false));
+        assert!(off.contains("native_desktop = off"), "rendered: {off}");
+        let on = render(&names(), &[true, true, false, false], WtSelection::ALL, Some(true));
+        assert!(on.contains("native_desktop = on"), "rendered: {on}");
+        let absent = render(&names(), &[true, true, false, false], WtSelection::ALL, None);
+        assert!(!absent.contains("native_desktop = "), "rendered: {absent}");
     }
 
     #[test]
     fn render_round_trips_through_parse() {
         let sel = WtSelection::EMPTY.with(WtTool::Notepad, true).with(WtTool::Calc, true);
-        let text = render(&names(), &[true, true, true, false], sel);
+        let text = render(&names(), &[true, true, true, false], sel, Some(false));
         let back = parse(&text, &names()).expect("render output must parse");
         assert_eq!(back.names, vec![0, 1, 2]);
         assert_eq!(back.wintools, Some(sel));
+        assert_eq!(back.native_desktop, Some(false));
     }
 
     #[test]
     fn render_is_deterministic() {
-        let a = render(&names(), &[true, false, true, false], WtSelection::ALL);
-        let b = render(&names(), &[true, false, true, false], WtSelection::ALL);
+        let a = render(&names(), &[true, false, true, false], WtSelection::ALL, None);
+        let b = render(&names(), &[true, false, true, false], WtSelection::ALL, None);
         assert_eq!(a, b);
     }
 

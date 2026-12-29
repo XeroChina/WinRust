@@ -27,6 +27,13 @@ pub(crate) fn run(say: &mut dyn FnMut(&str)) -> i32 {
         set_wt_target(Some(sel));
     }
     let mut failed = false;
+    // Before installing rust-explorer: its first install only defaults NativeDesktop to on when the value is absent.
+    if let Some(on) = ini.native_desktop {
+        if let Err(e) = set_native_desktop(on) {
+            failed = true;
+            say(&tf!("ошибка: native_desktop: {e}", "error: native_desktop: {e}", ar: "خطأ: native_desktop: {e}", ja: "エラー: native_desktop: {e}", pt: "erro: native_desktop: {e}", zh: "错误：native_desktop：{e}", es: "error: native_desktop: {e}", de: "Fehler: native_desktop: {e}", fr: "erreur : native_desktop : {e}", tr: "hata: native_desktop: {e}", tw: "錯誤：native_desktop：{e}", uk: "помилка: native_desktop: {e}", pl: "błąd: native_desktop: {e}"));
+        }
+    }
     for i in ini.names {
         match install_plugin(i) {
             Ok(m) => say(&m),
@@ -39,7 +46,8 @@ pub(crate) fn run(say: &mut dyn FnMut(&str)) -> i32 {
     // write the actual installed state back into setup.ini
     let installed: Vec<bool> = PLUGINS.iter().map(|p| (p.installed)()).collect();
     let wt = wt_effective_selection();
-    if let Err(e) = fs::write(&ini_path, crate::autoini::render(&names, &installed, wt)) {
+    let native_desktop = native_desktop_enabled();
+    if let Err(e) = fs::write(&ini_path, crate::autoini::render(&names, &installed, wt, native_desktop)) {
         say(&tf!("не удалось записать {}: {e}", "could not write {}: {e}", ar: "تعذّرت كتابة {}: {e}", ja: "{} に書き込めません: {e}", pt: "não foi possível gravar {}: {e}", zh: "无法写入 {}：{e}", es: "no se pudo escribir {}: {e}", de: "{} konnte nicht geschrieben werden: {e}", fr: "impossible d’écrire {} : {e}", tr: "{} yazılamadı: {e}", tw: "無法寫入 {}：{e}", uk: "не вдалося записати {}: {e}", ini_path.display()));
     }
     if failed { 1 } else { 0 }

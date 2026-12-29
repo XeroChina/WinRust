@@ -275,6 +275,12 @@ pub(crate) fn run_winrust_restart(id: Option<&'static str>) {
 
 /// Runs `WinRust.exe` with `args` silently elevated (used by the Auto-update switch).
 pub(crate) fn run_winrust(args: &'static str) {
+    if winrust_common::portable::is_portable() {
+        // In a pack `self_exe()` is the portable launcher, which has no update commands; say why instead of failing.
+        let msg = t!("Автоматические обновления недоступны в переносимом пакете: скачайте новый пакет и замените папку Program\\", "Automatic updates are not available in a portable pack: download a new pack and replace the Program\\ folder", ar: "التحديثات التلقائية غير متوفرة في الحزمة المحمولة: نزّل حزمة جديدة واستبدل المجلد Program\\", ja: "ポータブル パックでは自動更新を利用できません: 新しいパックをダウンロードして Program\\ フォルダーを置き換えてください", pt: "As atualizações automáticas não estão disponíveis num pacote portátil: baixe um novo pacote e substitua a pasta Program\\", zh: "便携包不支持自动更新：请下载新的便携包并替换 Program\\ 文件夹", es: "Las actualizaciones automáticas no están disponibles en un paquete portátil: descarga uno nuevo y reemplaza la carpeta Program\\", de: "Automatische Updates sind im portablen Paket nicht verfügbar: neues Paket herunterladen und den Ordner Program\\ ersetzen", fr: "Les mises à jour automatiques ne sont pas disponibles dans un pack portable : téléchargez un nouveau pack et remplacez le dossier Program\\", tr: "Taşınabilir pakette otomatik güncellemeler yok: yeni bir paket indirin ve Program\\ klasörünü değiştirin", tw: "便攜包不支援自動更新：請下載新的便攜包並取代 Program\\ 資料夾", uk: "Автооновлення недоступні в портативному пакеті: завантажте новий пакет і замініть папку Program\\", pl: "Automatyczne aktualizacje nie są dostępne w pakiecie przenośnym: pobierz nowy pakiet i zastąp folder Program\\");
+        unsafe { MessageBoxW(std::ptr::null_mut(), wide(msg).as_ptr(), wide("WinRust").as_ptr(), MB_ICONWARNING) };
+        return;
+    }
     let exe = winrust_common::install::self_exe();
     if !exe.is_file() {
         return;

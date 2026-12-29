@@ -335,7 +335,16 @@ pub(crate) fn rollback(settings: Settings) -> Result<String, String> {
     WARN.lock().unwrap().clear();
     init_soft();
     // reverse install order: rust-explorer (which switched Explorer off) goes before topbar, else the session is left with no panel and no shell
-    let errs: Vec<String> = PLUGINS.iter().rev().filter(|p| (p.installed)() || leftovers(p.name)).filter_map(|p| p.actions.and_then(|a| a.1().err().map(|e| format!("{}: {e}", p.name)))).collect();
+    let errs: Vec<String> = PLUGINS.iter().rev().filter(|p| (p.installed)() || leftovers(p.name)).filter_map(|p| {
+        let (_, uninst) = p.actions?;
+        if let Err(e) = uninst() {
+            return Some(format!("{}: {e}", p.name)); // a failed uninstall keeps its portable marker
+        }
+        if let Err(e) = remove_marker(p.name) {
+            WARN.lock().unwrap().push(format!("{}: installed marker: {e}", p.name));
+        }
+        None
+    }).collect();
     updater_sync(); // nothing left: the update task and the installer copy go too
     if errs.is_empty() && !PLUGINS.iter().any(|p| (p.installed)()) {
         sweep(settings);

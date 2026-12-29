@@ -103,7 +103,7 @@ pub(crate) fn apply_steps(h: isize, steps: Vec<(usize, bool)>, update: bool) -> 
     let exe_dir = env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf())).unwrap_or_default();
     let portable_root = winrust_common::portable::portable_root();
     let ini_path = crate::autoini::setup_ini_path(&exe_dir, portable_root.as_deref());
-    let _ = fs::write(&ini_path, crate::autoini::render(&names, &installed, wt_effective_selection()));
+    let _ = fs::write(&ini_path, crate::autoini::render(&names, &installed, wt_effective_selection(), native_desktop_enabled()));
     let mut done = vec![];
     if !added.is_empty() {
         done.push(format!("{} {}", if update { t!("Обновлено:", "Updated:", ar: "المحدّثة:", ja: "更新:", pt: "Atualizados:", zh: "已更新：", es: "Actualizado:", de: "Aktualisiert:", fr: "Mis à jour :", tr: "Güncellendi:", tw: "已更新：", uk: "Оновлено:", pl: "Zaktualizowano:") } else { t!("Установлено:", "Installed:", ar: "المثبّتة:", ja: "インストール:", pt: "Instalados:", zh: "已安装：", es: "Instalado:", de: "Installiert:", fr: "Installé :", tr: "Yüklendi:", tw: "已安裝：", uk: "Установлено:", pl: "Zainstalowano:") }, added.join(", ")));

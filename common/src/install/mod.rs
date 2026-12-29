@@ -246,8 +246,9 @@ pub fn installed_components() -> Vec<(&'static str, &'static str)> {
 }
 
 /// `Some(enabled)` when `WinRust.exe` is installed under `%ProgramFiles%\WinRust`, or `None` when not installed.
+/// A portable pack has no automatic updates (its `WinRust.exe` is the launcher), so it always returns `None`.
 pub fn autoupdate_state() -> Option<bool> {
-    self_exe().is_file().then(autoupdate_enabled)
+    (!crate::portable::is_portable() && self_exe().is_file()).then(autoupdate_enabled)
 }
 
 #[cfg(test)]
