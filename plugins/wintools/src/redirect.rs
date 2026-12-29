@@ -125,7 +125,12 @@ fn full_path_with(program: &str, dirs: &TrustedDirs, is_file: impl Fn(&str) -> b
         normalized.push_str(".exe");
     }
     if let Some(found) = candidates.iter().find(|c| normalized.eq_ignore_ascii_case(c)) {
-        return Some(found.clone());
+        if is_file(found) {
+            return Some(found.clone());
+        }
+        // A trusted alias can be missing on disk: 32-bit programs name C:\Windows\System32\regedit.exe,
+        // which is SysWOW64 there and has no file on x64. Use a real copy instead of failing the start.
+        return candidates.iter().find(|p| is_file(p)).cloned();
     }
     // 32-bit processes may invoke 64-bit System32 tools via <Windows>\Sysnative\<exe>; map to System32 (or Windows for regedit.exe).
     if matches!(exe, "notepad.exe" | "calc.exe" | "mmc.exe" | "regedit.exe") {
@@ -413,6 +418,15 @@ mod tests {
         // Trusted explicit paths (including SysWOW64, Sysnative, forward slashes, \\?\, missing .exe)
         assert_eq!(full_path_with(r"C:\Windows\Regedit", &dirs, all_exist).as_deref(), Some(r"C:\Windows\regedit.exe"));
         assert_eq!(full_path_with(r"C:\Windows\SysWOW64\regedit.exe", &dirs, all_exist).as_deref(), Some(r"C:\Windows\SysWOW64\regedit.exe"));
+        // 32-bit programs name System32\regedit.exe, which has no file on x64: fall back to a copy that exists
+        assert_eq!(
+            full_path_with(r"C:\Windows\System32\regedit.exe", &dirs, |p| p == r"C:\Windows\regedit.exe").as_deref(),
+            Some(r"C:\Windows\regedit.exe")
+        );
+        assert_eq!(
+            full_path_with(r"C:\Windows\System32\regedit.exe", &dirs, |p| p == r"C:\Windows\SysWOW64\regedit.exe").as_deref(),
+            Some(r"C:\Windows\SysWOW64\regedit.exe")
+        );
         assert_eq!(full_path_with(r"C:\Windows\notepad.exe", &dirs, all_exist).as_deref(), Some(r"C:\Windows\notepad.exe"));
         assert_eq!(full_path_with(r"C:/Windows/System32/mmc.exe", &dirs, all_exist).as_deref(), Some(r"C:\Windows\System32\mmc.exe"));
         assert_eq!(full_path_with(r"\\?\C:\Windows\System32\calc.exe", &dirs, all_exist).as_deref(), Some(r"C:\Windows\System32\calc.exe"));
