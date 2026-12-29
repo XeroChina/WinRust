@@ -163,6 +163,13 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
             SelectObject(dc, f_semi);
             text(dc, &format!("{pct}%"), r(54, h - 48, 98, h - 12), pal().text, DT_LEFT);
         }
+        if let Some(rc) = show_all_rect(w, h) {
+            let ha = over == Some(Act::ShowAllTiles);
+            panel(dc, rc, card, edge(card), sc(36));
+            g(Act::ShowAllTiles, inset(rc, 1), card, if ha { mix(card, pal().accent, 0.18) } else { mix(card, pal().text, 0.08) }, sc(34));
+            SelectObject(dc, f_semi);
+            text(dc, t!("Показать все", "Show all", ar: "إظهار الكل", ja: "すべて表示", pt: "Mostrar tudo", zh: "显示全部", es: "Mostrar todo", de: "Alle anzeigen", fr: "Tout afficher", tr: "Tümünü göster", tw: "顯示全部", uk: "Показати все", pl: "Pokaż wszystkie"), rc, if ha { pal().accent } else { pal().dim }, DT_CENTER);
+        }
         let gear = r(w - 54, h - 50, w - 14, h - 10);
         let hg = over == Some(Act::Settings("ms-settings:"));
         panel(dc, gear, card, edge(card), sc(40));

@@ -51,8 +51,64 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
     }).collect()
 }
 
+/// The saved hidden tile ids (empty when the file is missing or malformed).
+pub(super) fn hidden_file() -> std::path::PathBuf {
+    winrust_common::portable::user_file(r"WinRust\tiles-hidden.txt")
+}
+
+pub(super) fn parse_hidden(s: &str) -> Vec<u8> {
+    let mut v: Vec<u8> = Vec::new();
+    for id in s.split_whitespace().filter_map(|w| w.parse::<u8>().ok()) {
+        if id < TILES && !v.contains(&id) {
+            v.push(id);
+        }
+    }
+    v
+}
+
+pub(super) fn hidden() -> Vec<u8> {
+    let saved = std::fs::read_to_string(hidden_file()).unwrap_or_default();
+    parse_hidden(&saved)
+}
+
+/// The "Show all tiles" button in the quick panel's footer, only while some tile is hidden.
+pub(super) fn show_all_rect(_w: i32, h: i32) -> Option<RECT> {
+    if hidden().is_empty() { return None; }
+    if crate::mac() {
+        Some(r(QM + 104, h - QM - 36, QM + 184, h - QM))
+    } else {
+        Some(r(112, h - 48, 192, h - 12))
+    }
+}
+
+pub(super) fn set_hidden(v: &[u8]) {
+    let f = hidden_file();
+    let _ = f.parent().map(std::fs::create_dir_all);
+    if v.is_empty() {
+        let _ = std::fs::remove_file(&f);
+    } else {
+        let _ = std::fs::write(f, v.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(" "));
+    }
+}
+
 pub(super) fn visible_tiles() -> Vec<u8> {
-    visible_order(order(), tile_caps())
+    let h = hidden();
+    visible_order(order(), tile_caps()).into_iter().filter(|id| !h.contains(id)).collect()
+}
+
+/// Hide one tile; returns whether it was visible before.
+pub(super) fn hide_tile(id: u8) -> bool {
+    if id >= TILES { return false; }
+    let mut h = hidden();
+    if h.contains(&id) { return false; }
+    h.push(id);
+    h.sort_unstable();
+    set_hidden(&h);
+    true
+}
+
+pub(super) fn show_all_tiles() {
+    set_hidden(&[]);
 }
 
 pub(super) fn tile_rows_for(visible_count: usize) -> i32 {

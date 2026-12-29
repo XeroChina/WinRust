@@ -103,8 +103,25 @@ pub(super) fn flip_marker(k: &Path) {
     if k.exists() { let _ = fs::remove_file(k); } else { if let Some(d) = k.parent() { let _ = fs::create_dir_all(d); } let _ = fs::write(k, "1"); }
 }
 
-/// One window, every folder a tab of it (#313).
+/// One window, every folder a tab of it (#313). On by default; `single-window-off` opts out.
 pub(super) fn single_marker() -> PathBuf { mixed_marker().with_file_name("single-window") }
+
+pub(super) fn single_off_marker() -> PathBuf { mixed_marker().with_file_name("single-window-off") }
+
+pub(super) fn single_window() -> bool {
+    !single_off_marker().exists()
+}
+
+pub(super) fn set_single_window(on: bool) {
+    let _ = fs::remove_file(single_marker());
+    let off = single_off_marker();
+    if on {
+        let _ = fs::remove_file(&off);
+    } else {
+        if let Some(d) = off.parent() { let _ = fs::create_dir_all(d); }
+        let _ = fs::write(&off, "1");
+    }
+}
 
 pub(super) fn auto_sizes_marker() -> PathBuf { mixed_marker().with_file_name("auto-folder-sizes") }
 

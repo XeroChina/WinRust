@@ -166,6 +166,17 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                     open_ctx(i, x, y);
                 }
                 (Kind::Start, _) if start_letters_active() => { close_start_letters(); }
+                (Kind::Quick, Some((_, Act::Tile(i)))) => {
+                    let label = t!("Скрыть плитку", "Hide this tile", ar: "إخفاء هذه البلاطة", ja: "このタイルを隠す", pt: "Ocultar este bloco", zh: "隐藏此磁贴", es: "Ocultar este mosaico", de: "Diese Kachel ausblenden", fr: "Masquer cette tuile", tr: "Bu kutucuğu gizle", tw: "隱藏此磁貼", uk: "Сховати цю плитку", pl: "Ukryj ten kafelek");
+                    let items = vec![MItem::new(label)];
+                    tile_menu(None, items, move |_| {
+                        if hide_tile(i) {
+                            clear_tile_glide();
+                            resize_state_panel(hw, Kind::Quick);
+                            invalidate();
+                        }
+                    });
+                }
                 _ => {}
             }
             InvalidateRect(hw, null(), 0);

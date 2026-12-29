@@ -182,6 +182,11 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
         SelectObject(dc, f_semi);
         text(dc, &format!("{pct}%"), r(QM + 44, h - QM - 36, QM + 90, h - QM), pal().text, DT_LEFT);
     }
+    if let Some(rc) = at(Act::ShowAllTiles) {
+        wash(dc, rc, if hot(Act::ShowAllTiles) { 0.18 } else { 0.09 }, sc(18));
+        SelectObject(dc, f_semi);
+        text(dc, t!("Показать все", "Show all", ar: "إظهار الكل", ja: "すべて表示", pt: "Mostrar tudo", zh: "显示全部", es: "Mostrar todo", de: "Alle anzeigen", fr: "Tout afficher", tr: "Tümünü göster", tw: "顯示全部", uk: "Показати все", pl: "Pokaż wszystkie"), rc, pal().text, DT_CENTER);
+    }
     if let Some(gear) = at(Act::Settings("ms-settings:")) {
         wash(dc, gear, if hot(Act::Settings("ms-settings:")) { 0.18 } else { 0.09 }, sc(18));
         SelectObject(dc, f_glyph);

@@ -33,6 +33,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 v.push((r(w - QM - 32, y + 4, w - QM, y + 36), Act::Mixer));
                 v.push((out_row(w, y + 44), Act::Outputs));
                 v.push((r(w - QM - 36, h - QM - 36, w - QM, h - QM), Act::Settings("ms-settings:")));
+                if let Some(rc) = show_all_rect(w, h) { v.push((rc, Act::ShowAllTiles)); }
                 return v;
             }
             if BRIGHT.get() >= 0 {
@@ -44,6 +45,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             v.push((r(w - 60, y, w - 24, y + 40), Act::Mixer));
             v.push((r(24, y + 44, w - 24, y + 44 + OUTPUT_H), Act::Outputs));
             v.push((r(w - 54, h - 50, w - 14, h - 10), Act::Settings("ms-settings:")));
+            if let Some(rc) = show_all_rect(w, h) { v.push((rc, Act::ShowAllTiles)); }
             v
         }
         Kind::Volume => draw::volume_rects(w, h),

@@ -158,6 +158,7 @@ enum Act {
     Fav(usize), // a favourite of Start's quick access row (macOS style): index into APPS
     Link(u8),   // a place or a tool at the right of Start (macOS style): index into START_LINKS
     Tool(i32),  // Win7 tools dropdown: the bar key of the tool (SEARCH, TASKVIEW, TRASH, GEAR)
+    ShowAllTiles, // quick settings: bring back every hidden tile
 }
 pub static PREVIEW: AtomicBool = AtomicBool::new(false); // `--preview`: stays open without focus
 const READS_READY: u32 = WM_APP + 1;
