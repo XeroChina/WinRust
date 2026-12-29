@@ -63,7 +63,7 @@ pub(crate) fn native_desktop_enabled() -> Option<bool> {
         return None;
     }
     init_soft();
-    Some(reg_dword(RX_SWITCH, "NativeDesktop").map_or(true, |v| v != 0))
+    Some(reg_dword(RX_SWITCH, "NativeDesktop") != Some(0))
 }
 
 /// Writes `HKCU\Software\rs-shell\NativeDesktop` for the signed-in user (the same account rust-explorer installs for).
