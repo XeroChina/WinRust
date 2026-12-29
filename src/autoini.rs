@@ -228,9 +228,9 @@ mod tests {
     #[test]
     fn render_lists_installed_in_table_order() {
         let text = render(&names(), &[true, false, true, true], WtSelection::ALL, None);
-        assert!(text.contains("rust-search"), "rendered: {text}");
-        assert!(!text.contains("topbar"), "installed only: {text}");
-        assert!(!text.contains("wintools = "), "all tools = no line: {text}");
+        assert!(text.lines().any(|l| l == "rust-search"), "rendered: {text}");
+        assert!(!text.lines().any(|l| l == "topbar"), "installed only: {text}");
+        assert!(!text.lines().any(|l| l.starts_with("wintools = ")), "all tools = no line: {text}");
     }
 
     #[test]
@@ -249,11 +249,11 @@ mod tests {
     #[test]
     fn render_writes_native_desktop_choice() {
         let off = render(&names(), &[true, true, false, false], WtSelection::ALL, Some(false));
-        assert!(off.contains("native_desktop = off"), "rendered: {off}");
+        assert!(off.lines().any(|l| l == "native_desktop = off"), "rendered: {off}");
         let on = render(&names(), &[true, true, false, false], WtSelection::ALL, Some(true));
-        assert!(on.contains("native_desktop = on"), "rendered: {on}");
+        assert!(on.lines().any(|l| l == "native_desktop = on"), "rendered: {on}");
         let absent = render(&names(), &[true, true, false, false], WtSelection::ALL, None);
-        assert!(!absent.contains("native_desktop = "), "rendered: {absent}");
+        assert!(!absent.lines().any(|l| l.starts_with("native_desktop =")), "rendered: {absent}");
     }
 
     #[test]
