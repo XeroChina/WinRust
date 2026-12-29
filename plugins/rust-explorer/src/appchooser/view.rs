@@ -46,12 +46,12 @@ unsafe fn draw(dc: HDC, cr: RECT, c: &mut Ch) {
     ui::fill(dc, l.pill, ui::pill(), sc(8));
     let (font, glyphs) = (ui::kept_font(14, 400, ui::ui_face()), ui::kept_font(16, 400, winrust_common::style::icon_face()));
     let old = SelectObject(dc, glyphs as _);
-    ui::text(dc, "\u{E721}", RECT { left: l.pill.left + sc(8), right: l.pill.left + sc(32), ..l.pill }, pal().dim, DT_CENTER);
+    ui::text(dc, "\u{E721}", RECT { left: l.pill.left + sc(8), right: l.pill.left + sc(32), ..l.pill }, crate::ui::dim_text(), DT_CENTER);
     SelectObject(dc, font as _);
     let (vis, n) = (visible(&l), c.shown.len());
     if n == 0 {
         let msg = if c.loading { t!("Загрузка…", "Loading…", ar: "جارٍ التحميل…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", es: "Cargando…", de: "Wird geladen …", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", uk: "Завантаження…", pl: "Ładowanie…") } else { t!("Приложения не найдены", "No apps found", ar: "لم يتم العثور على تطبيقات", ja: "アプリが見つかりません", pt: "Nenhum aplicativo encontrado", zh: "未找到应用", es: "No se encontraron aplicaciones", de: "Keine Apps gefunden", fr: "Aucune application trouvée", tr: "Uygulama bulunamadı", tw: "找不到應用程式", uk: "Програми не знайдено", pl: "Nie znaleziono aplikacji") };
-        ui::text(dc, msg, RECT { bottom: l.list.top + l.row * 2, ..l.list }, pal().dim, DT_CENTER);
+        ui::text(dc, msg, RECT { bottom: l.list.top + l.row * 2, ..l.list }, crate::ui::dim_text(), DT_CENTER);
     }
     IntersectClipRect(dc, l.list.left, l.list.top, l.list.right, l.list.bottom);
     for k in 0..vis.min(n.saturating_sub(c.top)) {
@@ -66,7 +66,7 @@ unsafe fn draw(dc: HDC, cr: RECT, c: &mut Ch) {
         let slot = RECT { left: r.left + sc(14), top: r.top, right: r.left + sc(40), bottom: r.bottom };
         if bmp.is_null() {
             SelectObject(dc, glyphs as _);
-            ui::text(dc, "\u{E7AC}", slot, pal().dim, DT_CENTER);
+            ui::text(dc, "\u{E7AC}", slot, crate::ui::dim_text(), DT_CENTER);
             SelectObject(dc, font as _);
         } else { blit(dc, bmp, slot); }
         ui::text(dc, &app.name, RECT { left: r.left + sc(50), right: r.right - sc(10), ..r }, pal().text, DT_LEFT);
@@ -75,13 +75,13 @@ unsafe fn draw(dc: HDC, cr: RECT, c: &mut Ch) {
     if n > vis {
         let (th, thumb) = (l.list.bottom - l.list.top, ((l.list.bottom - l.list.top) * vis as i32 / n as i32).max(sc(24)));
         let y = l.list.top + (th - thumb) * c.top as i32 / (n - vis) as i32;
-        ui::fill(dc, RECT { left: l.list.right - sc(7), top: y, right: l.list.right - sc(3), bottom: y + thumb }, pal().dim, sc(4));
+        ui::fill(dc, RECT { left: l.list.right - sc(7), top: y, right: l.list.right - sc(3), bottom: y + thumb }, crate::ui::dim_text(), sc(4));
     }
     // "Browse…" under a thin line
     ui::fill(dc, RECT { left: l.link.left + sc(8), top: l.link.top - sc(5), right: l.link.right - sc(8), bottom: l.link.top - sc(4) }, pal().line, 0);
     if c.hot == HOT_LINK { ui::fill(dc, RECT { left: l.link.left + sc(4), top: l.link.top, right: l.link.right - sc(4), bottom: l.link.bottom }, pal().hover, sc(8)); }
     SelectObject(dc, glyphs as _);
-    ui::text(dc, "\u{E838}", RECT { left: l.link.left + sc(14), right: l.link.left + sc(40), ..l.link }, pal().dim, DT_CENTER);
+    ui::text(dc, "\u{E838}", RECT { left: l.link.left + sc(14), right: l.link.left + sc(40), ..l.link }, crate::ui::dim_text(), DT_CENTER);
     SelectObject(dc, font as _);
     ui::text(dc, browse_label(), RECT { left: l.link.left + sc(50), right: l.link.right - sc(10), ..l.link }, pal().text, DT_LEFT);
     SelectObject(dc, old);

@@ -228,7 +228,7 @@ pub(crate) unsafe fn draw_group_heading(dc: HDC, area: RECT, title: &str, folded
     let x0 = area.left + sc(14);
     let glyph = kept_font(11, 400, winrust_common::style::icon_face()) as HFONT;
     let ofg = SelectObject(dc, glyph);
-    text(dc, if folded { "\u{E76C}" } else { "\u{E70D}" }, rc(x0, area.top + sc(7).min((h - sc(23)).max(0)), x0 + sc(18), area.bottom), pal().dim, DT_LEFT);
+    text(dc, if folded { "\u{E76C}" } else { "\u{E70D}" }, rc(x0, area.top + sc(7).min((h - sc(23)).max(0)), x0 + sc(18), area.bottom), dim_text(), DT_LEFT);
     SelectObject(dc, ofg);
     let of = SelectObject(dc, list_fonts().0 as HFONT);
     text(dc, title, rc(x0 + sc(20), area.top + sc(8).min((h - sc(22)).max(0)), area.right, area.bottom), pal().accent, DT_LEFT);

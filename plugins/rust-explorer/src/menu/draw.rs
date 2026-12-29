@@ -199,12 +199,12 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     let f_txt = font(14, if e.default { 600 } else { 400 }, ui_face()) as HFONT;
     let f_glyph = font_px(m.glyph_px, 400, winrust_common::style::icon_face()) as HFONT;
     let old = SelectObject(dc, f_glyph);
-    let ink = if e.off { winrust_common::style::mix(pal().bg, pal().dim, 0.55) } else { pal().text };
+    let ink = if e.off { winrust_common::style::mix(pal().bg, crate::ui::dim_text(), 0.55) } else { pal().text };
     let icon_cx = r.left + m.content_margin + m.icon_px / 2;
     let icon = RECT { left: icon_cx - m.icon_slot / 2, right: icon_cx + m.icon_slot / 2, ..r };
     let bitmap = e.icon.as_ref().map_or(e.bitmap, super::assets::Icon::bitmap);
     if !bitmap.is_null() { bitmap_icon(dc, bitmap, icon, m.icon_px); }
-    else { draw_text_str(dc, e.glyph, icon, if e.off { ink } else { pal().dim }, DT_CENTER); }
+    else { draw_text_str(dc, e.glyph, icon, if e.off { ink } else { crate::ui::dim_text() }, DT_CENTER); }
     let right_cx = r.right - m.content_margin - m.icon_px / 2;
     let right = RECT { left: right_cx - m.right_slot / 2, right: right_cx + m.right_slot / 2, ..r };
     let checked = e.checked || di.itemState & ODS_CHECKED != 0;
@@ -215,15 +215,15 @@ pub unsafe fn message(h: HWND, msg: u32, lp: LPARAM) -> bool {
     } else if checked {
         draw_text_str(dc, "\u{E73E}", if e.sub || !shortcut.is_empty() { icon } else { right }, pal().accent, DT_CENTER);
     }
-    if e.sub { draw_text_str(dc, "\u{E76C}", right, pal().dim, DT_CENTER); }
+    if e.sub { draw_text_str(dc, "\u{E76C}", right, crate::ui::dim_text(), DT_CENTER); }
 
     SelectObject(dc, f_txt);
     let mut bounds = RECT { left: r.left + m.text_offset, right: r.right - m.content_margin - m.icon_px, ..r };
     if !shortcut.is_empty() {
-        draw_text_w(dc, shortcut, bounds, pal().dim, DT_RIGHT | DT_NOPREFIX);
+        draw_text_w(dc, shortcut, bounds, crate::ui::dim_text(), DT_RIGHT | DT_NOPREFIX);
         bounds.right -= label_width(dc, shortcut) + sc(12);
     }
-    let text_color = if e.off { ink } else if disabled { pal().dim } else { pal().text };
+    let text_color = if e.off { ink } else if disabled { crate::ui::dim_text() } else { pal().text };
     let prefix = if !e.shell { DT_NOPREFIX } else if di.itemState & ODS_NOACCEL != 0 { DT_HIDEPREFIX } else { 0 };
     draw_text_w(dc, label, bounds, text_color, DT_END_ELLIPSIS | prefix);
     SelectObject(dc, old);

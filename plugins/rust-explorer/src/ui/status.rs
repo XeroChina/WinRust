@@ -93,9 +93,9 @@ pub unsafe fn paint_status(h: HWND) {
         let f = font(12, 400, ui_face()) as HFONT;
         let of = SelectObject(dc, f);
         SetBkMode(dc, TRANSPARENT as i32);
-        text(dc, &left, rc(strip.left + sc(14), strip.top, strip.right / 2, strip.bottom), pal().dim, DT_LEFT);
+        text(dc, &left, rc(strip.left + sc(14), strip.top, strip.right / 2, strip.bottom), dim_text(), DT_LEFT);
         if !drives {
-            text(dc, &right, rc(strip.right / 2, strip.top, strip.right - sc(14), strip.bottom), pal().dim, DT_RIGHT);
+            text(dc, &right, rc(strip.right / 2, strip.top, strip.right - sc(14), strip.bottom), dim_text(), DT_RIGHT);
         }
         SelectObject(dc, of);
         DeleteObject(f);

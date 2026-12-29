@@ -178,7 +178,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 SetBkMode(dc, TRANSPARENT as i32);
                 let mid = cr.bottom / 3;
                 let of = SelectObject(dc, f_big);
-                text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
+                text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), dim_text(), 0.5), DT_CENTER);
                 SelectObject(dc, f_txt);
                 let msg = if crate::listing::loading() {
                     t!("Загрузка…", "Loading…", ja: "読み込み中…", pt: "Carregando…", zh: "正在加载…", cs: "Načítání…", es: "Cargando…", de: "Wird geladen…", fr: "Chargement…", tr: "Yükleniyor…", tw: "載入中…", ko: "불러오는 중…", uk: "Завантаження…", ar: "جارٍ التحميل…", pl: "Ładowanie…")
@@ -193,7 +193,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 } else {
                     t!("Эта папка пуста", "This folder is empty", ar: "هذا المجلد فارغ", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня", pl: "Ten folder jest pusty")
                 };
-                text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
+                text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), dim_text(), DT_CENTER);
                 SelectObject(dc, of);
             }
             let clip = overlays::clip_rect(dc, cr);
@@ -267,7 +267,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 text(dc, &shown, rc(x[0] + icon_x() + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
             }
             SelectObject(dc, f_det as HFONT);
-            let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
+            let dim = if sel { mix(dim_text(), pal().text, 0.45) } else { dim_text() };
             let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
             text(dc, &details, rc(x[1] + sc(CELL_LEFT), pill.top, x[2] - sc(CELL_RIGHT), pill.bottom), dim, DT_LEFT);
             if let Some(cap) = if drives { drive_info(&name).and_then(|d| d.2) } else { None } {

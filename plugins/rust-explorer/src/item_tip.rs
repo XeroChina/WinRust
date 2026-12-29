@@ -168,7 +168,7 @@ unsafe extern "system" fn tip_proc(h: HWND, m: u32, wp: WPARAM, lp: LPARAM) -> L
         let th = DrawTextW(dc, title_w.as_ptr(), -1, &mut tr, DT_LEFT | DT_NOPREFIX | DT_WORDBREAK | DT_EDITCONTROL);
         if !c.details.is_empty() {
             SelectObject(dc, f_body);
-            SetTextColor(dc, pal().dim);
+            SetTextColor(dc, crate::ui::dim_text());
             let mut br = rc(left, top + th + sc(LINE_GAP), right, r.bottom);
             let body_w = w(&c.details);
             DrawTextW(dc, body_w.as_ptr(), -1, &mut br, DT_LEFT | DT_NOPREFIX | DT_WORDBREAK | DT_EDITCONTROL);

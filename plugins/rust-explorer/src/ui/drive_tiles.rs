@@ -127,7 +127,7 @@ unsafe fn draw_tile(dc: HDC, card: RECT, t: Tile, root: &str, icon: i32, back: u
         y += sc(BAR_H + BAR_GAP);
     }
     SelectObject(dc, f_note as HFONT);
-    text(dc, &cap.map_or_else(|| kind.to_string(), free_text), rc(left, y, right, y + sc(NOTE_H)), pal().dim, align);
+    text(dc, &cap.map_or_else(|| kind.to_string(), free_text), rc(left, y, right, y + sc(NOTE_H)), dim_text(), align);
     SelectObject(dc, old);
 }
 

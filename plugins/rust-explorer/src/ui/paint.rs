@@ -135,12 +135,12 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         let close = if labels.len() > 1 { l.close[i] } else { rc(0, 0, 0, 0) };
         let (text_r, has_spot) = tab_caption(*t, close, colors[i].is_some());
         if has_spot { if let Some(c) = colors[i] { spot(dc, t.left + sc(16), (t.top + t.bottom) / 2, c); } }
-        if text_r.right > text_r.left { text(dc, &labels[i], text_r, mix(pal().dim, pal().text, ta.max(th)), DT_LEFT); }
+        if text_r.right > text_r.left { text(dc, &labels[i], text_r, mix(dim_text(), pal().text, ta.max(th)), DT_LEFT); }
         if labels.len() > 1 && l.close[i].right > 0 && (on || th > 0.05) {
             let c = l.close[i];
             glow(dc, CLOSE + i as i32, c, mix(pal().bg, pal().active, ta), pal().hover, sc(6), hot == CLOSE + i as i32);
             SelectObject(dc, f_small);
-            text(dc, "\u{E711}", c, mix(pal().dim, pal().text, if hot == CLOSE + i as i32 { 1.0 } else { 0.4 }), DT_CENTER);
+            text(dc, "\u{E711}", c, mix(dim_text(), pal().text, if hot == CLOSE + i as i32 { 1.0 } else { 0.4 }), DT_CENTER);
         }
     }
     // where a dragged tab would land: the halo in that gap (also while a tab from another explorer is over this window),
@@ -165,11 +165,11 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     for (k, r, g, enabled) in [(TABS_PREV, l.tabs_prev, "\u{E76B}", l.can_prev()), (TABS_NEXT, l.tabs_next, "\u{E76C}", l.can_next())] {
         if r.right <= r.left { continue; }
         if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(6), hot == k); }
-        text(dc, g, r, if enabled { mix(pal().dim, pal().text, if hot == k { 1.0 } else { 0.4 }) } else { off() }, DT_CENTER);
+        text(dc, g, r, if enabled { mix(dim_text(), pal().text, if hot == k { 1.0 } else { 0.4 }) } else { off() }, DT_CENTER);
     }
     if l.plus.right > l.plus.left {
         glow(dc, PLUS, l.plus, pal().bg, pal().hover, sc(6), hot == PLUS);
-        text(dc, "\u{E710}", l.plus, pal().dim, DT_CENTER);
+        text(dc, "\u{E710}", l.plus, dim_text(), DT_CENTER);
     }
 
     // toolbar buttons
@@ -197,7 +197,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
             SelectObject(dc, f_txt);
             text(dc, new_label(), rc(l.new.left + sc(30), l.new.top, l.new.right - sc(20), l.new.bottom), pal().text, DT_LEFT);
             SelectObject(dc, f_small);
-            text(dc, "\u{E70D}", rc(l.new.right - sc(20), l.new.top, l.new.right - sc(6), l.new.bottom), pal().dim, DT_CENTER);
+            text(dc, "\u{E70D}", rc(l.new.right - sc(20), l.new.top, l.new.right - sc(6), l.new.bottom), dim_text(), DT_CENTER);
             SelectObject(dc, f_glyph);
         }
     }
@@ -214,7 +214,7 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
     fill(dc, rc(l.pill.left + 1, l.pill.top + 1, l.pill.right - 1, l.pill.bottom - 1), pill(), sc(17));
     SelectObject(dc, f_glyph);
     let searching = SEARCHING.with_borrow(|s| s.clone());
-    text(dc, if recent() && !asking() { "\u{E823}" } else if searching.is_some() || asking() { "\u{E721}" } else { "\u{E838}" }, rc(l.pill.left + sc(10), l.pill.top, l.pill.left + sc(38), l.pill.bottom), mix(pal().dim, pal().accent, f), DT_CENTER);
+    text(dc, if recent() && !asking() { "\u{E823}" } else if searching.is_some() || asking() { "\u{E721}" } else { "\u{E838}" }, rc(l.pill.left + sc(10), l.pill.top, l.pill.left + sc(38), l.pill.bottom), mix(dim_text(), pal().accent, f), DT_CENTER);
     let sr = if let Some((chip_label, chip_w)) = scope_chip_metrics(hwnd, &dir) {
         let sr = rc((l.pill.right - sc(6) - chip_w).max(l.pill.left + sc(44)), l.pill.top + sc(5), l.pill.right - sc(6), l.pill.bottom - sc(5));
         SCOPE_RECT.set(sr);
@@ -255,12 +255,12 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
                 let r = rc(x, t, (x + wd).min(x1), b);
                 glow(dc, CRUMB + i as i32, r, pill(), pal().hover, sc(8), hot == CRUMB + i as i32);
                 SelectObject(dc, f_txt);
-                text(dc, &label, r, if i == last { pal().text } else { mix(pal().dim, pal().text, if hot == CRUMB + i as i32 { 1.0 } else { 0.35 }) }, DT_CENTER);
+                text(dc, &label, r, if i == last { pal().text } else { mix(dim_text(), pal().text, if hot == CRUMB + i as i32 { 1.0 } else { 0.35 }) }, DT_CENTER);
                 crumbs.push((r, path));
                 x = r.right;
                 if i < last {
                     SelectObject(dc, f_small);
-                    text(dc, "\u{E76C}", rc(x, t, x + chev, b), mix(pal().dim, pill(), 0.3), DT_CENTER);
+                    text(dc, "\u{E76C}", rc(x, t, x + chev, b), mix(dim_text(), pill(), 0.3), DT_CENTER);
                     x += chev;
                 }
             }
