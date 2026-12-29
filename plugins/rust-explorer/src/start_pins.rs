@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 
 fn pin_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("topbar-start.txt"))
+    Some(winrust_common::portable::user_file("topbar-start.txt"))
 }
 
 fn same_path(a: &str, b: &str) -> bool {

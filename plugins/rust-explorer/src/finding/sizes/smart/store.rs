@@ -17,8 +17,7 @@ pub(super) fn capacity(cfg: Config) -> usize {
 }
 
 pub(super) fn location() -> Option<PathBuf> {
-    let path = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
-    path.is_absolute().then(|| path.join("rust-explorer").join("smart-sizes"))
+    Some(winrust_common::portable::local_dir_path("rust-explorer").join("smart-sizes"))
 }
 
 fn file(base: &Path, serial: u32) -> PathBuf {

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use windows_sys::Win32::{Graphics::Gdi::LOGFONTW, UI::HiDpi::GetDpiForSystem};
 
 fn file() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\notepad-font.txt"))
+    Some(winrust_common::portable::local_file("WinRust", "notepad-font.txt"))
 }
 
 /// One line: height, the DPI it was picked at, weight, italic, charset, name.

@@ -40,7 +40,7 @@ mod tests {
         }
         let set = |k: Opt, v| opt_vals()[k as usize].store(v, Relaxed);
         set(Opt::RecycleBin, 1);
-        set(Opt::NavigationIconPx, 24);
+        set(Opt::NavigationIconPx, 28);
         set(Opt::TrayIconPx, 22);
         let client = RECT { left: 0, top: 0, right: 512, bottom: 56 };
         let width = |r: RECT| r.right - r.left;
@@ -74,10 +74,10 @@ mod tests {
                 };
                 [span(cell(l.gear_x, GEAR_X.1)), span(cell(l.lead_pos(SEARCH).unwrap(), l.bw)),
                     span(cell(l.lead_pos(TASKVIEW).unwrap(), l.bw)), span(cell(l.lead_pos(TRASH).unwrap(), l.bw)),
-                    span(cell(l.power.0 + 3, 26))]
+                    span(cell(l.power.0, 28))]
             };
             let auto = draw(0);
-            let fixed = draw(24);
+            let fixed = draw(28);
             let reset = draw(0);
             SelectObject(dc, prev);
             SelectObject(dc, old);

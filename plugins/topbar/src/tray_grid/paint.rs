@@ -3,6 +3,7 @@
 use super::*;
 
 /// Paints the horizontal system status group (language, network, volume, PC battery, connected devices) on one grid.
+/// Battery and device percentages are small labels under their icons, so every item takes one icon slot.
 pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot: i32, _f_txt: HFONT, f_bold: HFONT) {
     let g = metrics();
     let cell = |x: i32, len: i32| RECT { left: x, top, right: x + len, bottom: bot };
@@ -30,40 +31,63 @@ pub(crate) unsafe fn paint_system_h(dc: HDC, l: &Layout, hot: i32, top: i32, bot
     }
     let themed = opt(Opt::SystemIcons) != 0;
     let icon_side = glyph_px_for_dpi(display_scale(), g.icon);
+    let slot_px = sc(g.slot);
+    let pct_px = sc(g.pct).min(slot_px);
+    let show_pct = opt(Opt::NoBatteryPct) == 0;
+    // An icon with a percentage under it sits a little above the bar's middle; a lone icon stays centred.
+    let icon_cell = |x: i32, below: bool| if below { RECT { left: x, top, right: x + slot_px, bottom: bot - sc(10) } } else { cell(x, slot_px) };
+    let pct_cell = |x: i32| {
+        let left = x + (slot_px - pct_px) / 2;
+        RECT { left, top: mid, right: left + pct_px, bottom: bot }
+    };
+    let label = |x: i32, s: &str, col: u32| {
+        SelectObject(dc, crate::paint::bar_fonts_battery());
+        ink_text(dc, s, pct_cell(x), col, DT_CENTER);
+    };
     let mut x = tb.left + lw;
+    let link = net();
+    let net_pct = if let Link::Wifi(q) = link { Some(q) } else { None };
     if nw > 0 {
-        if !(themed && crate::status::themes::network(dc, x + nw / 2, mid, icon_side, pal().text)) {
-            let (ng, nc) = net_glyph(net());
-            ink_glyph(dc, ng, cell(x, nw), nc.unwrap_or(pal().text));
+        let ic = icon_cell(x, net_pct.is_some());
+        let cy = (ic.top + ic.bottom) / 2;
+        if !(themed && crate::status::themes::network(dc, x + nw / 2, cy, icon_side, pal().text)) {
+            let (ng, nc) = net_glyph(link);
+            ink_glyph(dc, ng, ic, nc.unwrap_or(pal().text));
+        }
+        if let Some(q) = net_pct {
+            label(x, &format!("{q}%"), pal().text);
         }
         x += nw;
     }
+    let (vol, muted) = VOL.get();
+    let vol_pct = (vol >= 0).then_some(vol);
     if vw > 0 {
-        if !(themed && crate::status::themes::speaker(dc, x + vw / 2, mid, icon_side, pal().text)) {
-            let (vol, muted) = VOL.get();
-            ink_glyph(dc, vol_glyph(vol, muted), cell(x, vw), if muted { BAD } else { pal().text });
+        let ic = icon_cell(x, vol_pct.is_some());
+        let cy = (ic.top + ic.bottom) / 2;
+        if !(themed && crate::status::themes::speaker(dc, x + vw / 2, cy, icon_side, pal().text)) {
+            ink_glyph(dc, vol_glyph(vol, muted), ic, if muted { BAD } else { pal().text });
+        }
+        if let Some(v) = vol_pct {
+            label(x, &format!("{v}%"), pal().text);
         }
         x += vw;
     }
-    let slot_px = sc(g.slot);
-    let gap_px = sc(g.gap);
-    let pct_px = sc(g.pct);
     if pct >= 0 {
         let col = battery_color(pct, ac, SAVER.load(Relaxed), pal().text);
-        if !(themed && crate::status::themes::battery(dc, x + slot_px / 2, mid, icon_side, col)) {
-            ink_glyph(dc, bat_glyph(pct, ac), cell(x, slot_px), col);
+        let ic = icon_cell(x, show_pct);
+        let cy = (ic.top + ic.bottom) / 2;
+        if !(themed && crate::status::themes::battery(dc, x + slot_px / 2, cy, icon_side, col)) {
+            ink_glyph(dc, bat_glyph(pct, ac), ic, col);
         }
-        if opt(Opt::NoBatteryPct) == 0 {
-            SelectObject(dc, crate::paint::bar_fonts_battery());
-            ink_text(dc, &format!("{pct}%"), cell(x + slot_px + gap_px, pct_px), pal().text, DT_LEFT);
+        if show_pct {
+            label(x, &format!("{pct}%"), pal().text);
         }
-        x += sc(g.bat);
+        x += slot_px;
     }
     for d in devs {
-        ink_glyph(dc, d.glyph, cell(x, slot_px), pal().text);
-        SelectObject(dc, crate::paint::bar_fonts_battery());
-        ink_text(dc, &format!("{}%", d.pct), cell(x + slot_px + gap_px, pct_px), if d.pct <= 15 { BAD } else { pal().text }, DT_LEFT);
-        x += sc(g.dev);
+        ink_glyph(dc, d.glyph, icon_cell(x, true), pal().text);
+        label(x, &format!("{}%", d.pct), if d.pct <= 15 { BAD } else { pal().text });
+        x += slot_px;
     }
 }
 

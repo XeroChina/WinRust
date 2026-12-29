@@ -4,7 +4,7 @@ use crate::gui::HWND;
 use std::path::PathBuf;
 
 fn file() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\regedit-key.txt"))
+    Some(winrust_common::portable::local_file("WinRust", "regedit-key.txt"))
 }
 
 /// The path in the file, if it is one of ours.

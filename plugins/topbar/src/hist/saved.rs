@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use windows_sys::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
 
 fn file() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"WinRust\clipboard-pins.bin"))
+    Some(winrust_common::portable::local_file("WinRust", "clipboard-pins.bin"))
 }
 
 /// The pinned texts in their order, each behind its length in bytes.

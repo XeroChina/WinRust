@@ -45,7 +45,7 @@ pub(crate) const BELL: i32 = -30; // the macOS style's notification bell, left o
 
 
 pub(crate) const CLOCK_PAD: i32 = 6; // air on each side of the clock block
-pub(crate) const CLOCK_MIN: i32 = 72; // a short date ("1/1/2026") must not make the block hug its edges
+pub(crate) const CLOCK_MIN: i32 = 64; // a short date ("1/1/2026") must not make the block hug its edges, but the air in front of it stays in step with the icons
 pub(crate) const SYS_GRP: i32 = -11; // hover key of the one pill around wifi + volume + battery (they open the same panel)
 pub(crate) const START_CHANGED: u32 = WM_APP + 22;
 pub(crate) const WIN_START: u32 = WM_APP + 10; // posted by the keyboard hook: Win key pressed alone

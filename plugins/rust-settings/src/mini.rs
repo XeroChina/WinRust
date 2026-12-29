@@ -56,7 +56,7 @@ thread_local! {
 }
 
 fn path() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("APPDATA")?).join("WinRust").join("settings-view.txt"))
+    Some(winrust_common::portable::user_file("settings-view.txt"))
 }
 
 pub(crate) fn load() -> bool {

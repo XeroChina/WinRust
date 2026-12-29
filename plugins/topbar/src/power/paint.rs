@@ -11,7 +11,9 @@ pub(crate) fn power_cell() -> i32 {
 /// Draws the power buttons; `cell(start, len)` is the button's rectangle along the bar.
 pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, cell: impl Fn(i32, i32) -> RECT) {
     let pc = sc(power_cell());
-    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, pc), f_glyph) };
+    // Same size as the status icons: a larger font for the glyph would leave too much air in the cell.
+    let fallback = symbol_font(crate::tray_grid::glyph_px_for_dpi(display_scale(), tray_grid::metrics().icon * 6 / 5), f_glyph);
+    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, pc), fallback) };
     SelectObject(dc, button_font);
     for (i, &k) in power_keys().iter().enumerate() {
         let rc = cell(l.power.0 + i as i32 * pc, pc);

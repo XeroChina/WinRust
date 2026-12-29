@@ -75,8 +75,7 @@ unsafe extern "system" {
 }
 
 fn sys_24h() -> bool {
-    let Some(pd) = std::env::var_os("ProgramData") else { return false };
-    let rd = |n| std::fs::read_to_string(std::path::Path::new(&pd).join("WinRust").join(n)).unwrap_or_default();
+    let rd = |n| std::fs::read_to_string(winrust_common::portable::config_file(n)).unwrap_or_default();
     match rd("clock-24h.txt").trim().to_ascii_lowercase().as_str() {
         "0" | "false" | "no" | "off" => false,
         "" => rd("clock-offset.txt").trim().trim_start_matches("UTC").trim_start_matches("GMT").trim().parse::<i32>().is_ok_and(|n| (-12..=14).contains(&n)),

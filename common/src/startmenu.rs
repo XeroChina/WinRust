@@ -52,8 +52,8 @@ pub fn encode(p: StartPrefs) -> String {
 
 fn roaming() -> Option<PathBuf> { std::env::var_os("APPDATA").map(PathBuf::from) }
 
-/// `%APPDATA%\WinRust\start-menu.txt`.
-pub fn path() -> Option<PathBuf> { roaming().map(|a| a.join("WinRust").join("start-menu.txt")) }
+/// `%APPDATA%\WinRust\start-menu.txt`, in a pack `<root>\Data\user\start-menu.txt`.
+pub fn path() -> Option<PathBuf> { Some(crate::portable::user_file("start-menu.txt")) }
 
 /// Layout saved by the old topbar-only setting, before the typed preferences file existed.
 fn legacy_layout() -> StartLayout {

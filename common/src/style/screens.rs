@@ -3,7 +3,7 @@
 //! section (or with `own=0`) has the main bar's dock.
 
 use super::{glass::parse_glass_over, *};
-use std::{cell::Cell, path::PathBuf};
+use std::cell::Cell;
 
 /// What one dock can have of its own; the rest of `glass.txt` (Start, the font, the seconds) is one for all.
 const NAMES: [&str; 13] = ["liquid", "tint", "clarity", "appearance", "search", "taskview", "bell", "fill", "icon", "dock", "dots", "round", "look"];
@@ -110,7 +110,7 @@ pub(super) fn lent() -> Option<(GlassCfg, AutoHide)> {
 
 /// The file `name` of the bar's own settings, None when it is not there.
 fn bar_file(name: &str) -> Option<String> {
-    std::fs::read_to_string(PathBuf::from(std::env::var_os("APPDATA")?).join(name)).ok()
+    std::fs::read_to_string(crate::portable::user_file(name)).ok()
 }
 
 /// Whether "Several monitors" in the bar's settings leaves `part` on the docks without settings of their own.

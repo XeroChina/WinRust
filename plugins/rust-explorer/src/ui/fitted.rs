@@ -16,7 +16,12 @@ thread_local! {
     static WIDTH: Cell<(i32, bool)> = const { Cell::new((0, false)) }; // of Name, and whether the user dragged it there
 }
 
-fn dir() -> PathBuf { PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer") }
+fn dir() -> PathBuf {
+    winrust_common::portable::user_dir().map_or_else(
+        || PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join("rust-explorer"),
+        |d| d.join("rust-explorer"),
+    )
+}
 
 fn load_in(dir: &Path) -> bool { dir.join(FILE).exists() }
 

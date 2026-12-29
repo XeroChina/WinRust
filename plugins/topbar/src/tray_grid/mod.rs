@@ -18,11 +18,9 @@ pub(crate) const VERT_BAT_PCT_H: i32 = 18;
 pub(crate) struct Grid {
     /// Base visual icon size in logical px (`16..=22`), driven by DPI and `TrayIconPx` only.
     pub icon: i32,
-    /// Shared slot width for every single-glyph status icon (`icon + 8`).
+    /// Shared slot width for every status icon (`icon + 8`); a battery percentage sits under its icon in the same slot.
     pub slot: i32,
-    /// Gap between a battery/device icon slot and its percentage label.
-    pub gap: i32,
-    /// Logical width reserved for a percentage label (`>= 20`, follows text scale `FontPct`).
+    /// Logical width of the widest percentage label (`"100%"` in the battery font), floored at 20.
     pub pct: i32,
     /// Language indicator slot: shares `slot` for single-character CJK labels, else `SYS_LANG_FULL`.
     pub lang: i32,
@@ -30,9 +28,10 @@ pub(crate) struct Grid {
     pub wifi: i32,
     /// Volume status slot.
     pub vol: i32,
-    /// PC battery slot (glyph + gap + pct horizontally; glyph + pct height vertically).
+    /// PC battery slot (the percentage is stacked under the glyph, so the width is the icon slot; the vertical
+    /// bar adds `VERT_BAT_PCT_H` along its length).
     pub bat: i32,
-    /// Connected device battery slot (glyph + gap + pct).
+    /// Connected device battery slot: the icon slot, with the percentage under the glyph.
     pub dev: i32,
     /// Trailing padding inside the status hover pill.
     pub end: i32,
@@ -42,17 +41,17 @@ impl Grid {
     pub(crate) fn new(icon: i32, pct: i32, label: &str, vertical: bool, show_pct: bool) -> Self {
         let icon = icon.clamp(16, 22);
         let slot = icon + 8;
-        let gap = 4;
         let pct = pct.max(20);
         let lang = if !vertical && label.chars().count() == 1 { slot } else { SYS_LANG_FULL };
-        let bat = if !show_pct { slot } else if vertical { slot + VERT_BAT_PCT_H } else { slot + gap + pct };
-        let dev = slot + gap + pct;
-        Self { icon, slot, gap, pct, lang, wifi: slot, vol: slot, bat, dev, end: SYS_END_PAD }
+        let bat = if show_pct && vertical { slot + VERT_BAT_PCT_H } else { slot };
+        let dev = if vertical { 0 } else { slot };
+        Self { icon, slot, pct, lang, wifi: slot, vol: slot, bat, dev, end: SYS_END_PAD }
     }
 
-    /// Logical `(width, height)` box into which every status glyph's ink bounds are uniformly fitted.
+    /// Logical `(width, height)` box into which every status glyph's ink bounds are uniformly fitted:
+    /// about the size of a tray app icon (so the gaps between status icons match the tray icon gaps).
     pub(crate) fn glyph_box(self) -> (i32, i32) {
-        (self.icon + 4, (self.icon * 11 / 16).max(11))
+        (self.icon + 4, (self.icon * 15 / 16).max(14))
     }
 
     /// Total logical length of the system status group for the visible items.
@@ -157,12 +156,12 @@ mod tests {
     #[test]
     fn grid_unifies_slots_clamps_icon_and_compacts_single_cjk_label() {
         let g = Grid::new(16, 30, "ENG", false, true);
-        assert_eq!((g.icon, g.slot, g.gap, g.pct), (16, 24, 4, 30));
+        assert_eq!((g.icon, g.slot, g.pct), (16, 24, 30));
         assert_eq!((g.wifi, g.vol), (24, 24));
         assert_eq!(g.lang, SYS_LANG_FULL);
-        assert_eq!(g.bat, 24 + 4 + 30);
-        assert_eq!(g.dev, g.bat);
-        assert_eq!(g.glyph_box(), (20, 11));
+        assert_eq!(g.bat, g.slot);
+        assert_eq!(g.dev, g.slot);
+        assert_eq!(g.glyph_box(), (20, 15));
 
         // Single CJK character ("中" / "英") shares the uniform icon slot horizontally.
         let cjk = Grid::new(16, 30, "中", false, true);
@@ -176,12 +175,12 @@ mod tests {
         assert_eq!((lo.icon, lo.slot, lo.pct), (16, 24, 20));
         let hi = Grid::new(32, 48, "ENG", false, true);
         assert_eq!((hi.icon, hi.slot, hi.pct), (22, 30, 48));
-        assert_eq!(hi.glyph_box(), (26, 15));
+        assert_eq!(hi.glyph_box(), (26, 20));
 
         // Hiding the PC battery percentage collapses the battery slot to the icon slot on both orientations.
         let no_pct_h = Grid::new(16, 30, "ENG", false, false);
         assert_eq!(no_pct_h.bat, no_pct_h.slot);
-        assert_eq!(no_pct_h.dev, no_pct_h.slot + no_pct_h.gap + no_pct_h.pct);
+        assert_eq!(no_pct_h.dev, no_pct_h.slot);
         let no_pct_v = Grid::new(16, 30, "ENG", true, false);
         assert_eq!(no_pct_v.bat, no_pct_v.slot);
     }
@@ -194,12 +193,12 @@ mod tests {
         assert_eq!(small_text.icon, large_text.icon);
         assert_eq!(small_text.slot, large_text.slot);
         assert_eq!(small_text.glyph_box(), large_text.glyph_box());
-        assert!(large_text.bat > small_text.bat);
+        assert!(large_text.pct > small_text.pct);
 
         let (bw, bh) = small_text.glyph_box();
-        assert_eq!((glyph_px_for_dpi(1.0, bw), glyph_px_for_dpi(1.0, bh)), (20, 11));
-        assert_eq!((glyph_px_for_dpi(1.5, bw), glyph_px_for_dpi(1.5, bh)), (30, 17));
-        assert_eq!((glyph_px_for_dpi(2.0, bw), glyph_px_for_dpi(2.0, bh)), (40, 22));
+        assert_eq!((glyph_px_for_dpi(1.0, bw), glyph_px_for_dpi(1.0, bh)), (20, 15));
+        assert_eq!((glyph_px_for_dpi(1.5, bw), glyph_px_for_dpi(1.5, bh)), (30, 23));
+        assert_eq!((glyph_px_for_dpi(2.0, bw), glyph_px_for_dpi(2.0, bh)), (40, 30));
     }
 
     #[test]

@@ -24,9 +24,9 @@ const KEEP_TOO: &[&str] = &[
     "powershell.exe", "pwsh.exe",
 ];
 
-/// The switch file (rtaskmgr's Speed page writes it, topbar's thread acts on it).
+/// The switch file (rtaskmgr's Speed page writes it, topbar's thread acts on it): `Data\config\calm.txt` in a pack.
 pub fn auto_file() -> Option<PathBuf> {
-    Some(PathBuf::from(crate::launch::program_data_dir()).join(r"WinRust\calm.txt"))
+    Some(crate::portable::config_file("calm.txt"))
 }
 
 pub fn auto_on() -> bool {

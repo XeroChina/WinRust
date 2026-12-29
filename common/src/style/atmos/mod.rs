@@ -93,8 +93,7 @@ static THEMES: [Theme;4] = [
 ];
 
 fn path() -> Option<PathBuf> {
-    let root = PathBuf::from(std::env::var_os("APPDATA")?);
-    root.is_absolute().then(|| root.join("WinRust").join("atmosphere.txt"))
+    Some(crate::portable::user_file("atmosphere.txt"))
 }
 fn read() -> Config {
     use std::io::Read;

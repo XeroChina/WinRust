@@ -23,9 +23,12 @@ pub(crate) const CHOOSE: usize = FIRST + 4;
 pub(crate) const LAST: usize = CHOOSE;
 
 fn file() -> Option<PathBuf> {
-    env::var_os("APPDATA")
-        .filter(|v| !v.is_empty())
-        .map(|a| PathBuf::from(a).join(r"rust-explorer\start-dir.txt"))
+    Some(
+        winrust_common::portable::user_dir().map_or_else(
+            || PathBuf::from(env::var_os("APPDATA").unwrap_or_default()).join(r"rust-explorer\start-dir.txt"),
+            |d| d.join("rust-explorer").join("start-dir.txt"),
+        ),
+    )
 }
 
 pub(crate) fn clean_saved(raw: &str) -> Option<&str> {
