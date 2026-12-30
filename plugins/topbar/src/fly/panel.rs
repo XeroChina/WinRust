@@ -20,6 +20,7 @@ fn detach_active() -> HWND {
     reset_start_wheel();
     unsafe { close_start_letters(); close_pin_group(h, true); cancel_pin_drag(true); }
     draw::release_canvas();
+    TILE_X.set(None);
     match FLY.replace(None) {
         Some(Kind::Start) => start_changed(),
         Some(Kind::Menu) => { MPICK.take(); MBACK.take(); } // release a pin's shell context menu even on dismissal

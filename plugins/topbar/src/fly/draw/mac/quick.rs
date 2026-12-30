@@ -23,16 +23,18 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
 
     let drawn = tiles_drawn();
     let vis = visible_tiles();
+    let armed = TILE_X.get();
     let grab = TILE_GRAB.get().filter(|&g| dragging(g) && vis.contains(&g.0));
     let lifted = grab.map(|g| g.0 as usize);
     // the place each tile is in, or is making for while one is dragged over the others; the dragged one keeps the
     // shape of the place it was taken from until it is dropped
-    let to = visible_order(
+    let to = visible_slots(
         match grab {
             Some((t, _, (x, y))) => tile_under(x, y).map_or(order(), |u| moved(order(), t, u)),
             None => order(),
         },
         tile_caps(),
+        &hidden(),
     );
     let mut ids: Vec<usize> = vis.into_iter().map(|i| i as usize).filter(|&i| Some(i) != lifted).collect();
     ids.extend(lifted); // last, so it passes over the others
@@ -62,8 +64,9 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
             let b = r(tl + 10, tt + 12, tl + 46, tt + 48);
             badge(b, on, false);
             icon(b);
-            let arrow = if up { None } else { more_rect(i as u8) };
-            let right = tl + tw - if arrow.is_some() { 36 } else { 10 };
+            let hide = armed == Some(i as u8);
+            let arrow = if up || hide { None } else { more_rect(i as u8) };
+            let right = tl + tw - if arrow.is_some() || hide { 36 } else { 10 };
             SelectObject(dc, f_semi);
             if sub.is_empty() {
                 text(dc, label.as_str(), r(tl + 54, tt, right, tt + th), pal().text, DT_LEFT);
@@ -72,7 +75,14 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
                 SelectObject(dc, f_small);
                 text(dc, sub, r(tl + 54, tt + 30, right, tt + 47), pal().dim, DT_LEFT);
             }
-            if let Some((mr, ma)) = arrow {
+            if hide {
+                // the hide button the right click showed, in the corner where the arrow was
+                let xa = Act::TileClose(i as u8);
+                let xr = r(tl + tw - 36, tt + 15, tl + tw - 6, tt + 45);
+                wash(dc, xr, if hot(xa) { 0.16 } else { 0.08 }, sc(15));
+                SelectObject(dc, f_gs);
+                crate::status::themes::control(dc, "\u{E711}", xr, if hot(xa) { icon_ink() } else { pal().dim }, DT_CENTER);
+            } else if let Some((mr, ma)) = arrow {
                 wash(dc, mr, if hot(ma) { 0.14 } else { 0.0 }, sc(15));
                 SelectObject(dc, f_gs);
                 crate::status::themes::control(dc, "\u{E76C}", mr, if hot(ma) { icon_ink() } else { pal().dim }, DT_CENTER);
@@ -85,6 +95,14 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
             }
             badge(b, on, over);
             icon(b);
+            if armed == Some(i as u8) {
+                // the hide button the right click showed, in the round button's corner
+                let xa = Act::TileClose(i as u8);
+                let xr = r(tl + tw - 26, tt + 2, tl + tw - 2, tt + 26);
+                wash(dc, xr, if hot(xa) { 0.2 } else { 0.12 }, sc(13));
+                SelectObject(dc, f_gs);
+                crate::status::themes::control(dc, "\u{E711}", xr, if hot(xa) { icon_ink() } else { pal().dim }, DT_CENTER);
+            }
             // the name in up to two lines, centred under the button
             SelectObject(dc, f_tiny);
             SetTextColor(dc, if on || over { pal().text } else { soft });

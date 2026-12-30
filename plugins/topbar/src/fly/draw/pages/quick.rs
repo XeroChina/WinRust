@@ -6,6 +6,7 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
     let card = card();
     let theme = i18n::style::atmos::current();
     let over = OVER.get();
+    let armed = TILE_X.get();
     let hot = |a: Act| over == Some(a);
     let g = |a: Act, rc: RECT, from: u32, to: u32, rad: i32| glow(dc, rc.top * 4096 + rc.left + 1_000_000, hot(a), rc, from, to, rad);
     let (vol, muted) = VOL.get();
@@ -50,7 +51,16 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
                 SelectObject(dc, f_gs);
                 text(dc, "\u{E73E}", mark, t.pal.bg, DT_CENTER);
             }
-            if let Some(m) = more(i as u8) {
+            if armed == Some(i as u8) {
+                // the hide button the right click showed: it stands in for the corner arrow
+                let xa = Act::TileClose(i as u8);
+                let xr = tile_more_rect(tl, tt);
+                if over == Some(xa) {
+                    g(xa, xr, base, mix(base, pal().text, 0.12), sc(28));
+                }
+                SelectObject(dc, f_gs);
+                crate::status::themes::control(dc, "\u{E711}", xr, if over == Some(xa) { icon_ink() } else { mix(icon_ink(), base, 0.45) }, DT_CENTER);
+            } else if let Some(m) = more(i as u8) {
                 // the corner button is quiet until the pointer is on it
                 let mr = tile_more_rect(tl, tt);
                 if over == Some(m) {

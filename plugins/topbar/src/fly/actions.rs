@@ -277,7 +277,16 @@ pub(super) unsafe fn run_act(a: Act, rect: RECT, x: i32) {
             open(&wide(u));
             close();
         }
+        Act::TileClose(i) => {
+            TILE_X.set(None);
+            if hide_tile(i) {
+                clear_tile_glide();
+                resize_state_panel(FH.get(), Kind::Quick);
+                invalidate();
+            }
+        }
         Act::ShowAllTiles => {
+            TILE_X.set(None);
             show_all_tiles();
             clear_tile_glide();
             resize_state_panel(FH.get(), Kind::Quick);

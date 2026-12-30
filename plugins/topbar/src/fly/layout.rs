@@ -15,6 +15,8 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 v.extend(more_rect(i));
                 v.extend(vpn_quit_rect(i));
             }
+            // last, so the × wins over the tile and the arrow it stands in for
+            if let Some(i) = TILE_X.get() { v.extend(tile_close_rect(i)); }
             let mc = media_card(w);
             let glass = crate::mac();
             for j in 0..3u8 {

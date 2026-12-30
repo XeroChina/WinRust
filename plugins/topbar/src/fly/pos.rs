@@ -35,6 +35,8 @@ thread_local! {
     pub(super) static TILE_GRAB: Cell<Option<(u8, (i32, i32), (i32, i32))>> = const { Cell::new(None) };
     pub(super) static TILE_POS: Cell<[(f32, f32); TILES as usize]> = const { Cell::new([(0.0, 0.0); TILES as usize]) }; // where each is drawn, unscaled
     pub(super) static TILE_T: Cell<u64> = const { Cell::new(0) }; // when they were last drawn
+    // the tile whose hide button a right click showed (id)
+    pub(super) static TILE_X: Cell<Option<u8>> = const { Cell::new(None) };
 }
 
 // One quick-settings tile: 104 x 84, and the 8 px gap between tiles.

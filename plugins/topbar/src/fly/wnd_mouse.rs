@@ -116,6 +116,8 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                     if let Act::StartLetter(i) = a { start_bar::press_letter(hw, i, rc); }
                     run_act(a, rc, x);
                 }
+            } else if k == Kind::Quick && TILE_X.take().is_some() {
+                // a click beside the hide button only puts it away
             } else if k == Kind::Start && GetActiveWindow() == hw && GetFocus().is_null() {
                 // Search is painted by Start itself. No edit control takes focus when the user clicks the field.
                 SetFocus(hw);
@@ -167,16 +169,10 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                 }
                 (Kind::Start, _) if start_letters_active() => { close_start_letters(); }
                 (Kind::Quick, Some((_, Act::Tile(i)))) => {
-                    let label = t!("Скрыть плитку", "Hide this tile", ar: "إخفاء هذه البلاطة", ja: "このタイルを隠す", pt: "Ocultar este bloco", zh: "隐藏此磁贴", es: "Ocultar este mosaico", de: "Diese Kachel ausblenden", fr: "Masquer cette tuile", tr: "Bu kutucuğu gizle", tw: "隱藏此磁貼", uk: "Сховати цю плитку", pl: "Ukryj ten kafelek");
-                    let items = vec![MItem::new(label)];
-                    tile_menu(None, items, move |_| {
-                        if hide_tile(i) {
-                            clear_tile_glide();
-                            resize_state_panel(hw, Kind::Quick);
-                            invalidate();
-                        }
-                    });
+                    // a right click puts the hide button in the tile's corner; on the same tile again it goes
+                    TILE_X.set((TILE_X.get() != Some(i)).then_some(i));
                 }
+                (Kind::Quick, Some((_, Act::TileClose(_)))) => { TILE_X.set(None); }
                 _ => {}
             }
             InvalidateRect(hw, null(), 0);

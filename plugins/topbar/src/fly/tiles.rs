@@ -51,6 +51,11 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
     }).collect()
 }
 
+/// The tile ids that take a grid place: the hardware-supported order without the hidden ones (the rest fill in).
+pub(super) fn visible_slots(order: [u8; TILES as usize], caps: TileCaps, hidden: &[u8]) -> Vec<u8> {
+    visible_order(order, caps).into_iter().filter(|id| !hidden.contains(id)).collect()
+}
+
 /// The saved hidden tile ids (empty when the file is missing or malformed).
 pub(super) fn hidden_file() -> std::path::PathBuf {
     winrust_common::portable::user_file(r"WinRust\tiles-hidden.txt")
@@ -92,8 +97,7 @@ pub(super) fn set_hidden(v: &[u8]) {
 }
 
 pub(super) fn visible_tiles() -> Vec<u8> {
-    let h = hidden();
-    visible_order(order(), tile_caps()).into_iter().filter(|id| !h.contains(id)).collect()
+    visible_slots(order(), tile_caps(), &hidden())
 }
 
 /// Hide one tile; returns whether it was visible before.
@@ -201,6 +205,20 @@ pub(super) fn more_rect(id: u8) -> Option<(RECT, Act)> {
     (p < 4).then(|| (r(l + Q_WIDE.0 - 36, t + 15, l + Q_WIDE.0 - 6, t + 45), a))
 }
 
+/// The hide button that a right click on a tile puts in its corner, scaled; `None` for a hidden tile.
+pub(super) fn tile_close_rect(id: u8) -> Option<(RECT, Act)> {
+    let (l, t) = tile_at(id)?;
+    let rc = if !crate::mac() {
+        tile_more_rect(l, t) // where the corner arrow is: it stands in for the arrow
+    } else if place_of(id) < 4 {
+        r(l + Q_WIDE.0 - 36, t + 15, l + Q_WIDE.0 - 6, t + 45) // the arrow's place on a wide tile
+    } else {
+        let (w, _) = Q_ROUND;
+        r(l + w - 26, t + 2, l + w - 2, t + 26)
+    };
+    Some((rc, Act::TileClose(id)))
+}
+
 /// The VPN tile's cross, while Mullvad is left running with the VPN off.
 pub(super) fn vpn_quit_rect(id: u8) -> Option<(RECT, Act)> {
     let (l, t) = tile_at(id).filter(|_| id == 9 && !crate::mac() && crate::quick::vpn_left_open())?;
@@ -304,7 +322,7 @@ pub(super) unsafe fn tiles_drawn() -> [(i32, i32); TILES as usize] {
         Some((t, _, (x, y))) => tile_under(x, y).map_or(order(), |u| moved(order(), t, u)),
         None => order(),
     };
-    let vis = visible_order(o, caps);
+    let vis = visible_slots(o, caps, &hidden());
     let mut pos = TILE_POS.get();
     for (id, p) in pos.iter_mut().enumerate() {
         let Some(vis_pos) = vis.iter().position(|&x| x as usize == id) else {

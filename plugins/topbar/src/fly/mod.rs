@@ -108,6 +108,7 @@ enum Act {
     WifiSwitch,
     WifiScan, // look for networks again
     Tile(u8),
+    TileClose(u8), // the corner × that a right click on a tile shows: hide the tile
     WifiMore,
     NightMenu, // the night light tile's arrow: a menu of the filter's strengths
     VpnApp,  // the VPN tile's corner button: Mullvad's window, else Windows' VPN page
