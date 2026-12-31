@@ -22,9 +22,10 @@ fn detach_active() -> HWND {
     draw::release_canvas();
     TILE_X.set(None);
     match FLY.replace(None) {
-        Some(Kind::Start) => start_changed(),
-        Some(Kind::Menu) => { MPICK.take(); MBACK.take(); } // release a pin's shell context menu even on dismissal
+        Some(Kind::Night) => winrust_common::night_light::end_drag(),
+        Some(k @ (Kind::Start | Kind::Menu)) => { if k == Kind::Menu { MPICK.take(); MBACK.take(); } flyout_changed(); } // release a pin's shell context menu even on dismissal
         Some(Kind::Mixer) => unsafe { mixer::on_close(); },
+        Some(Kind::Brightness) => unsafe { displays::on_close(); },
         _ => {}
     }
     START_HW.store(0, Release);
@@ -228,10 +229,10 @@ pub(crate) unsafe fn preview_type(q: &str) {
     InvalidateRect(FH.get(), null(), 0);
 }
 
-pub(super) fn start_changed() {
+pub(super) fn flyout_changed() {
     let bar = BAR.load(Relaxed) as HWND;
     if !bar.is_null() {
-        unsafe { PostMessageW(bar, START_CHANGED, 0, 0) };
+        unsafe { PostMessageW(bar, FLYOUT_CHANGED, 0, 0) };
     }
 }
 

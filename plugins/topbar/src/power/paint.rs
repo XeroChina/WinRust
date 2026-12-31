@@ -13,7 +13,7 @@ pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, 
     let pc = sc(power_cell());
     // Same size as the status icons: a larger font for the glyph would leave too much air in the cell.
     let fallback = symbol_font(crate::tray_grid::glyph_px_for_dpi(display_scale(), tray_grid::metrics().icon * 6 / 5), f_glyph);
-    let button_font = if mac_dock() { f_glyph } else { navigation_font(cell(0, pc), fallback) };
+    let button_font = if mac_dock() { f_glyph } else if winrust_common::style::caelestia() { symbol_font(sc(16), f_glyph) } else { navigation_font(cell(0, pc), fallback) };
     SelectObject(dc, button_font);
     for (i, &k) in power_keys().iter().enumerate() {
         let rc = cell(l.power.0 + i as i32 * pc, pc);
@@ -24,6 +24,11 @@ pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, 
         } else {
             // No resting pill: every other bar button stays clear at rest, so translucent bars never show an opaque backdrop or dark AA corners (#2637).
             glow(dc, k, hot == k, rc, pal().bg, mix(pal().hover, pal().accent, 0.35), sc(8));
+        }
+        if winrust_common::style::caelestia() {
+            let shape = if k == KEYB { crate::paint::symbols::KEYBOARD } else { crate::paint::symbols::POWER_SETTINGS_NEW };
+            crate::paint::symbol(dc, (rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2, crate::paint::symbol_px(), shape, if k == KEYB { crate::paint::secondary() } else { mix(BAD, pal().text, 0.25) });
+            continue;
         }
         text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, icon_ink(), DT_CENTER);
     }
@@ -74,7 +79,7 @@ fn lead_row(search: usize, taskview: bool, trash: bool) -> &'static [i32] {
 /// The gear, compressed buttons and power group can have three different slot sizes.
 /// Each caller restores the original font before the next lookup.
 unsafe fn navigation_font(cell: RECT, fallback: HFONT) -> HFONT {
-    let Some(px) = crate::paint::navigation_px(cell) else { return fallback };
+    let Some(px) = crate::paint::glyph_px(cell) else { return fallback };
     symbol_font(px, fallback)
 }
 
@@ -97,6 +102,18 @@ unsafe fn symbol_font(px: i32, fallback: HFONT) -> HFONT {
 
 /// The `glyph` of a one-slot button in `cell`, over its highlight.
 pub(crate) unsafe fn lead_icon(dc: HDC, glyph: &str, cell: RECT, hot: bool, f_glyph: HFONT) {
+    if winrust_common::style::caelestia() {
+        use crate::paint::symbols;
+        let shape = match glyph {
+            "\u{E713}" => symbols::SETTINGS,
+            SEARCH_GLYPH => symbols::SEARCH,
+            "\u{E7C4}" => symbols::SELECT_WINDOW,
+            _ => symbols::DELETE,
+        };
+        let col = if hot { pal().text } else { mix(pal().dim, pal().text, 0.5) };
+        crate::paint::symbol(dc, (cell.left + cell.right) / 2, (cell.top + cell.bottom) / 2, crate::paint::symbol_px(), shape, col);
+        return;
+    }
     SelectObject(dc, navigation_font(cell, f_glyph));
     text(dc, glyph, cell, if hot { icon_ink() } else { mix(pal().dim, icon_ink(), 0.5) }, DT_CENTER);
     SelectObject(dc, f_glyph);

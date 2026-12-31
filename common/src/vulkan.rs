@@ -41,7 +41,7 @@ fn intel_crashes(file: &str, version: &str) -> bool {
 /// A Vulkan driver that is still installed crashed one of our programs. Starts the watch for the next such crash.
 fn crashed() -> bool {
     let dir = crate::portable::local_file("WinRust", "");
-    let _ = std::fs::create_dir_all(&dir);
+    let _ = crate::user_fs::create_dir_all(&dir);
     let note = dir.join("vulkan-crash.txt");
     if NOTE.set(note.as_os_str().encode_wide().chain([0]).collect()).is_ok() {
         unsafe { SetUnhandledExceptionFilter(Some(on_crash)) };
