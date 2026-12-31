@@ -278,36 +278,28 @@ mod tests {
     #[test]
     fn lang_codes() {
         use super::Lang;
-        assert_eq!(Lang::parse(" pt-BR "), Lang::Pt);
+        // Only English and Simplified Chinese are offered at run time; every other code falls back to English.
+        assert_eq!(Lang::parse(" pt-BR "), Lang::En);
         assert_eq!(Lang::parse("ZH-cn"), Lang::Zh);
         assert_eq!(Lang::parse("zh_Hans"), Lang::Zh);
-        assert_eq!(Lang::Zh.next(), Lang::Cs);
-        assert_eq!(Lang::Cs.next(), Lang::Es);
-        assert_eq!(Lang::Es.next(), Lang::De);
-        assert_eq!(Lang::De.next(), Lang::Fr);
-        assert_eq!(Lang::Fr.next(), Lang::Tr);
-        assert_eq!(Lang::Tr.next(), Lang::ZhTw);
-        assert_eq!(Lang::ZhTw.next(), Lang::Ko);
-        assert_eq!(Lang::Ko.next(), Lang::Uk);
-        assert_eq!(Lang::Uk.next(), Lang::Ar);
-        assert_eq!(Lang::Ar.next(), Lang::Pl);
-        assert_eq!(Lang::Pl.next(), Lang::En);
-        assert_eq!(Lang::parse("pl-PL"), Lang::Pl);
-        assert_eq!(Lang::parse("ar-SA"), Lang::Ar);
-        assert_eq!(Lang::parse("ar"), Lang::Ar);
-        assert_eq!(Lang::parse("uk-UA"), Lang::Uk);
-        assert_eq!(Lang::parse("uk"), Lang::Uk);
-        assert_eq!(Lang::parse("ko-KR"), Lang::Ko);
-        assert_eq!(Lang::parse("zh-TW"), Lang::ZhTw);
-        assert_eq!(Lang::parse("tr"), Lang::Tr);
-        assert_eq!(Lang::parse("fr"), Lang::Fr);
-        assert_eq!(Lang::parse("de"), Lang::De);
-        assert_eq!(Lang::parse("es"), Lang::Es);
-        assert_eq!(Lang::parse("cs-CZ"), Lang::Cs);
-        assert_eq!(Lang::parse("JA"), Lang::Ja);
-        assert_eq!(Lang::parse("ru"), Lang::Ru);
+        assert_eq!(Lang::parse("zh-TW"), Lang::Zh);
+        assert_eq!(Lang::parse("zh-Hant"), Lang::Zh);
+        assert_eq!(Lang::parse("pl-PL"), Lang::En);
+        assert_eq!(Lang::parse("ar-SA"), Lang::En);
+        assert_eq!(Lang::parse("uk-UA"), Lang::En);
+        assert_eq!(Lang::parse("ko-KR"), Lang::En);
+        assert_eq!(Lang::parse("tr"), Lang::En);
+        assert_eq!(Lang::parse("fr"), Lang::En);
+        assert_eq!(Lang::parse("de"), Lang::En);
+        assert_eq!(Lang::parse("es"), Lang::En);
+        assert_eq!(Lang::parse("cs-CZ"), Lang::En);
+        assert_eq!(Lang::parse("JA"), Lang::En);
+        assert_eq!(Lang::parse("ru"), Lang::En);
         assert_eq!(Lang::parse("x"), Lang::En);
-        assert_eq!(Lang::Pt.next(), Lang::Zh);
+        assert_eq!(Lang::En.next(), Lang::Zh);
+        assert_eq!(Lang::Zh.next(), Lang::En);
+        assert_eq!(Lang::Ru.next(), Lang::Zh);
+        assert_eq!(Lang::ZhTw.next(), Lang::Zh);
     }
 
     fn known_folder_program_files() -> String {

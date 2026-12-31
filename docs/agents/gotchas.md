@@ -78,5 +78,5 @@ through `t!`/`tf!` with all languages. Without `ja:`/`pt:`/`zh:` and the other t
 
 ## Documentation exists in many languages
 
-`README*.md` and `ROADMAP*.md` have several language versions. Change them together. Benchmarks in the README change only after a new
+`README.md` and `README.zh.md` (English and Simplified Chinese only) must be changed together. Benchmarks in the README change only after a new
 real measurement (`scripts\bench.ps1`). The note about the unsigned exe and SmartScreen stays until the exe is signed.

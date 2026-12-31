@@ -1,6 +1,6 @@
 # WinRust: Roadmap
 
-**English** · [Русский](ROADMAP.ru.md) · [Français](ROADMAP.fr.md)
+**English**
 
 Each item says how far it was checked: **tests** (unit tests), **built** (compiles, never run), **ran** (run by hand on a live system), **e2e** (full install/uninstall on a live system).
 

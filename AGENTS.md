@@ -73,5 +73,5 @@ Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-tes
 - Keep logic that needs no Windows call in small pure modules with tests (see `plugins/topbar/src/pinmatch.rs`, `fit.rs`).
 - User-visible texts go through `t!` / `tf!` (12 languages, see `common/AGENTS.md`).
 - Configurable shortcuts go through `common::shortcuts` (see `docs/agents/shortcuts.md`), not hardcoded VK checks.
-- `README*.md` and `ROADMAP*.md` exist in several languages: change them together.
+- User docs exist in English and Simplified Chinese only (`README.md`, `README.zh.md`, `ROADMAP.md`): change them together.
 - Rust 1.95 or later (edition 2024): the locked dependencies need it (`sysinfo`).
