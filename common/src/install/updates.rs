@@ -233,6 +233,9 @@ fn parse_manifest_http_response(ok: bool, stdout: &str, stderr: &str) -> Result<
 /// Fetches the latest Stable release version from `manifest.txt` over stdout (no temp files or state writes).
 pub fn latest_stable_version() -> Result<String, String> {
     use std::os::windows::process::CommandExt;
+    if crate::portable::is_portable() {
+        return Err(t!("Обновления отключены в портативном пакете.", "Updates are disabled in a portable pack.", zh: "便携版不检查更新。").to_string());
+    }
     if !RELEASES_FIT_CPU { return Err(no_release_for_cpu()); }
     let url = format!("{RELEASE_BASE}/latest/download/manifest.txt");
     let out = std::process::Command::new(crate::launch::system_program("curl.exe"))

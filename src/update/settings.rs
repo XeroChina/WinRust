@@ -26,6 +26,9 @@ pub(super) fn is_standalone_updater() -> bool {
 }
 
 pub(super) fn probe() -> Result<Option<String>, String> {
+    if winrust_common::portable::is_portable() {
+        return Err(t!("Обновления отключены в портативном пакете.", "Updates are disabled in a portable pack.", zh: "便携版不检查更新。").into());
+    }
     if !i18n::install::RELEASES_FIT_CPU {
         return Err(i18n::install::no_release_for_cpu());
     }

@@ -10,6 +10,9 @@ pub(crate) fn current() -> &'static str {
 
 /// Asks GitHub for the latest signed manifest (only to compare versions, nothing is installed); remembers a newer one in `NEWER`.
 pub(crate) fn look_for_update() -> Option<String> {
+    if winrust_common::portable::is_portable() {
+        return None;
+    }
     let r = probe().ok().flatten();
     *NEWER.lock().unwrap() = r.clone();
     r
@@ -56,6 +59,9 @@ pub(super) fn save_state(latest: Option<&str>, note: &str) {
 /// One background check (`WinRust.exe autoupdate watch`, started every hour by the WinRust-update task): no window, no tray icon.
 /// Up to 0.8.8 this was a loop that never ended; the name stays because installed tasks call it.
 pub(crate) fn autoupdate_watch() -> Result<String, String> {
+    if winrust_common::portable::is_portable() {
+        return Ok("autoupdate: disabled (portable)".into());
+    }
     crate::install::purge_old_quarantine();
     if i18n::install::update_channel() == i18n::install::UpdateChannel::Developer {
         if !i18n::install::dev_autoupdate_enabled() {
